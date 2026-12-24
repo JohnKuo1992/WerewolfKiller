@@ -1,108 +1,593 @@
-/* 發牌流程：主持人的 QR code 頁、玩家的加入與看牌頁 */
+/* 發牌流程：設定、主持人的 QR code、玩家入座與看牌 */
 
 .deal-page {
+    --bg: #3b0b0f;
+    --panel: #5a1a1e;
+    --seat: #7d2d31;
+    --line: #b87572;
+    --text: #fdf3ef;
+    --muted: #e6c8c2;
+    --moon: #f4d77a;
+    --ink: #231c06;
+    --wolf: #d23435;
+    --god: #3562cc;
     min-height: 100vh;
-    color: #ffffff;
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei", sans-serif;
+    font-size: 16px;
+    letter-spacing: 0;
+    line-height: 1.45;
     touch-action: manipulation;
 }
 
+.deal-page h1,
+.deal-page h2 {
+    margin: 0;
+}
+
+.deal-page button {
+    border: 0;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+    letter-spacing: 0;
+    box-shadow: none;
+}
+
+.deal-page button:focus-visible,
+.deal-page a:focus-visible {
+    outline: 3px solid #ffffff;
+    outline-offset: 2px;
+}
+
 .deal-content {
+    position: relative;
     width: 100%;
-    max-width: 540px;
+    max-width: 480px;
     min-height: 100vh;
     min-height: 100dvh;
     margin: 0 auto;
-    padding: 20px 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-}
-
-.deal-title {
-    margin: 0;
-    padding: 0 40px;
-    font-size: 1.5rem;
-    font-weight: bold;
-    text-align: center;
-}
-
-.deal-card {
-    padding: 20px 16px;
-    border-radius: 12px;
-    background: #f0eaea;
-    color: #3a3a3a;
+    padding: 28px 20px 0;
     display: flex;
     flex-direction: column;
     gap: 14px;
 }
 
-.deal-card.board-info {
+.deal-title,
+.deal-dialog h2,
+.deal-sheet h2,
+.deal-hero h1,
+.deal-card-face h1 {
+    font-family: "Noto Serif TC", "Songti TC", serif;
+    font-weight: 900;
+}
+
+.deal-title {
+    font-size: 28px;
+    line-height: 1.45;
+}
+
+.deal-title.seat {
+    margin-top: 10px;
+}
+
+.deal-page .center {
+    text-align: center;
+}
+
+.deal-note {
+    color: var(--muted);
+}
+
+.deal-small {
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.deal-title.seat + .deal-small {
+    margin-top: -8px;
+}
+
+/* 主要按鈕固定在畫面底部，內容比較長時也按得到 */
+.deal-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin: auto -20px 0;
+    padding: 14px 20px 20px;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    display: grid;
+    gap: 10px;
+    background: linear-gradient(transparent, var(--bg) 14px);
+}
+
+/* 主持人頁不固定，否則小螢幕會蓋住 PIN 碼 */
+.deal-actions.two {
+    position: static;
+    grid-template-columns: 1fr 1fr;
+}
+
+.deal-actions .wide {
+    grid-column: 1 / 3;
+}
+
+.deal-page .deal-btn {
+    min-height: 56px;
+    border-radius: 16px;
+    background: var(--moon);
+    color: var(--ink);
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.deal-page .deal-btn.secondary,
+.deal-page .deal-btn.dark {
+    min-height: 48px;
+    border-radius: 14px;
+    background: var(--panel);
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 400;
+}
+
+.deal-page .deal-btn.dark {
+    background: var(--bg);
+}
+
+.deal-page .deal-btn:disabled {
+    background: #5c4a48;
+    color: #d0bcb8;
+}
+
+.deal-page .deal-link {
+    min-height: 44px;
+    padding: 0 12px;
+    background: none;
+    color: var(--muted);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    justify-self: center;
+}
+
+.deal-dot {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    font-size: 13px;
+    font-style: normal;
+    font-weight: 700;
+}
+
+.deal-dot.wolves {
+    background: var(--wolf);
+}
+
+.deal-dot.priesthood {
+    background: var(--god);
+}
+
+.deal-dot.villagers {
+    background: #75605c;
+}
+
+/* 首頁 */
+.deal-content.home {
+    gap: 12px;
+    padding-top: 0;
+}
+
+.deal-hero {
+    position: relative;
+    height: 210px;
+    margin: 0 -20px 8px;
+    padding: 40px 20px 0;
+    overflow: hidden;
+}
+
+.deal-hero svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.deal-hero h1,
+.deal-hero div {
+    position: relative;
+}
+
+.deal-hero h1 {
+    font-size: 48px;
+    line-height: 1.1;
+}
+
+.deal-hero div {
+    margin-top: 6px;
+}
+
+.deal-players {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.deal-players b,
+.deal-page .deal-subtitle {
+    flex: 1;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.deal-page .deal-subtitle {
+    flex: none;
+    margin-top: 4px;
+}
+
+.deal-players span {
+    width: 40px;
+    font-size: 28px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.deal-players button,
+.deal-pick-row button,
+.deal-page .deal-back,
+.deal-page .deal-menu-btn {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+    background: var(--panel);
+    font-size: 24px;
+    line-height: 1;
+}
+
+.deal-players button:disabled,
+.deal-pick-row button:disabled {
+    opacity: 0.4;
+}
+
+.deal-page .deal-menu-btn {
+    position: absolute;
+    top: 8px;
+    right: max(8px, calc(50% - 232px));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.deal-page .deal-preset {
+    padding: 10px 16px;
+    border-radius: 16px;
+    background: var(--panel);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-align: left;
+}
+
+.deal-page .deal-preset[aria-pressed="true"] {
+    background: #74262a;
+    box-shadow: inset 0 0 0 2px var(--moon);
+}
+
+.deal-preset-text {
+    flex: 1;
+    display: grid;
+    gap: 2px;
+    font-size: 14px;
+    line-height: 24px;
+}
+
+.deal-preset-text b {
+    font-size: 18px;
+}
+
+.deal-preset-text > span {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.deal-check {
+    flex: none;
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 2;
+}
+
+.deal-check path {
+    display: none;
+    stroke: var(--ink);
+    stroke-width: 2.6;
+}
+
+[aria-pressed="true"] > .deal-check circle {
+    fill: var(--moon);
+    stroke: var(--moon);
+}
+
+[aria-pressed="true"] > .deal-check path {
     display: block;
 }
 
-.deal-qr-card {
-    padding: 20px;
-    border-radius: 12px;
-    background: #ffffff;
-    color: #3a3a3a;
-    text-align: center;
+/* 自己挑角色 */
+.deal-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
 }
 
-.deal-qrcode canvas {
-    width: 230px;
-    height: 230px;
-    margin-bottom: 12px;
+.deal-overlay .deal-bar {
+    margin-top: -8px;
 }
 
-.deal-pin {
-    padding-left: 10px;
-    font-size: 60px;
-    line-height: 1.15;
-    font-weight: bold;
-    letter-spacing: 10px;
-    color: #d23435;
+.deal-bar .deal-title {
+    flex: 1;
+    font-size: 26px;
 }
 
-.deal-pin-note {
-    text-align: center;
+.deal-bar .deal-link {
+    padding: 0;
+    color: var(--text);
 }
 
-.deal-actions {
+.deal-content.picker {
+    gap: 22px;
+}
+
+.deal-content.picker section {
     display: grid;
     gap: 12px;
 }
 
-.deal-actions.two {
-    grid-template-columns: 1fr 1fr;
-    margin-top: auto;
+.deal-content.picker h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 18px;
+    font-weight: 700;
 }
 
-.deal-content > .deal-actions:last-child:not(.two) {
-    margin-top: auto;
+.deal-content.picker small {
+    margin-left: -8px;
+    font-size: 16px;
+    font-weight: 400;
+    color: var(--muted);
 }
 
-.deal-actions.two + .deal-actions:last-child:not(.two) {
-    margin-top: 0;
+.deal-picks {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
 }
 
-.deal-btn {
-    min-height: 52px;
-    border-radius: 12px;
-    background: #d23435;
+.deal-picks.two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.deal-page .deal-picks button {
+    min-height: 48px;
+    border-radius: 14px;
+    background: none;
+    box-shadow: inset 0 0 0 2px #a06360;
+    color: var(--muted);
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.deal-page .deal-picks button:disabled {
+    opacity: 0.45;
+}
+
+.deal-page .deal-picks button[aria-pressed="true"] {
+    box-shadow: none;
     color: #ffffff;
-    font-size: 1.1rem;
-    font-weight: bold;
 }
 
-.deal-btn.secondary {
-    background: #6d4a50;
+.deal-page .deal-picks .wolves[aria-pressed="true"] {
+    background: var(--wolf);
 }
 
-.deal-btn:disabled {
-    background: #5c5c5c;
-    color: #c9c9c9;
+.deal-page .deal-picks .priesthood[aria-pressed="true"] {
+    background: var(--god);
 }
 
+.deal-pick-row {
+    min-height: 56px;
+    padding: 6px 8px 6px 16px;
+    border-radius: 14px;
+    background: var(--panel);
+    display: flex;
+    align-items: center;
+}
+
+.deal-pick-row b {
+    flex: 1;
+    font-size: 18px;
+}
+
+.deal-pick-row button {
+    background: var(--seat);
+}
+
+.deal-pick-row.wolves {
+    background: var(--wolf);
+    color: #ffffff;
+}
+
+.deal-pick-row.wolves button {
+    background: #8f1d20;
+}
+
+.deal-pick-row.villagers {
+    background: #ffffff;
+    color: #3a3a3a;
+}
+
+.deal-pick-row .deal-small {
+    padding-right: 8px;
+}
+
+.deal-pick-row.villagers .deal-small {
+    color: #5c5c5c;
+}
+
+.deal-pick-num {
+    width: 48px;
+    font-size: 22px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.deal-sum {
+    font-size: 18px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.deal-warn {
+    color: var(--moon);
+    text-align: center;
+}
+
+/* 角色介紹 */
+.deal-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.deal-page .deal-tabs button {
+    min-height: 44px;
+    border-radius: 14px;
+    background: var(--panel);
+}
+
+.deal-page .deal-tabs button[aria-pressed="true"] {
+    background: var(--moon);
+    color: var(--ink);
+    font-weight: 700;
+}
+
+.deal-intro {
+    padding: 14px 16px 16px;
+    border-radius: 16px;
+    background: var(--panel);
+}
+
+.deal-intro:last-child {
+    margin-bottom: 24px;
+}
+
+.deal-intro-head {
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.deal-intro h2 {
+    flex: 1;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.deal-intro-text {
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+.deal-intro-text p {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 400 !important;
+    color: var(--muted);
+}
+
+/* 主持人的 QR code */
+.deal-qrcode {
+    padding: 20px;
+    border-radius: 24px;
+    background: #ffffff;
+    text-align: center;
+}
+
+.deal-qrcode canvas {
+    display: block;
+    width: 300px;
+    width: clamp(230px, 100dvh - 450px, 300px);
+    max-width: 100%;
+    margin: 0 auto;
+}
+
+.deal-pin-block {
+    display: grid;
+    gap: 10px;
+    text-align: center;
+    color: var(--muted);
+}
+
+.deal-pin {
+    padding-left: 10px;
+    font-size: 88px;
+    line-height: 1;
+    font-weight: 900;
+    letter-spacing: 10px;
+    color: var(--moon);
+}
+
+/* 全部身份 */
+.deal-role-list {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 10px;
+}
+
+.deal-role {
+    min-height: 72px;
+    padding: 0 14px 0 16px;
+    border-radius: 16px;
+    background: var(--panel);
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+}
+
+.deal-role b {
+    width: 42px;
+    font-size: 28px;
+    font-weight: 900;
+    color: var(--moon);
+}
+
+.deal-role-name {
+    flex: 1;
+    font-size: 19px;
+    font-weight: 700;
+}
+
+.deal-role-name .wolves,
+.deal-role-name .priesthood {
+    padding-bottom: 2px;
+    border-bottom: 3px solid #ff6a60;
+}
+
+.deal-role-name .priesthood {
+    border-color: #7aa2ff;
+}
+
+/* 玩家入座 */
 .deal-pin-input {
     position: relative;
     display: grid;
@@ -111,24 +596,19 @@
 }
 
 .deal-pin-input div {
-    height: 64px;
-    border: 2px solid #8a8686;
-    border-radius: 10px;
-    background: #ffffff;
-    font-size: 2rem;
-    font-weight: bold;
+    height: 68px;
+    border-radius: 16px;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 2px var(--line);
     display: flex;
     align-items: center;
     justify-content: center;
+    font-size: 36px;
+    font-weight: 700;
 }
 
 .deal-pin-input:focus-within .next {
-    border-color: #3562cc;
-    box-shadow: 0 0 0 2px #3562cc;
-}
-
-.deal-pin-input.wrong div {
-    border-color: #d23435;
+    box-shadow: inset 0 0 0 3px var(--moon);
 }
 
 /* 真正的輸入框蓋在四個格子上面，看不見但點得到 */
@@ -143,82 +623,184 @@
     font-size: 16px;
 }
 
-.deal-error {
-    color: #b02324;
-    font-weight: bold;
+.deal-table {
+    position: relative;
+    width: 100%;
+    max-width: 322px;
+    aspect-ratio: 1;
+    margin: 0 auto;
 }
 
-.deal-numbers {
-    display: grid;
-    grid-template-columns: repeat(6, 44px);
-    justify-content: space-between;
-    row-gap: 12px;
-}
-
-.deal-numbers button {
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    border-radius: 22px;
-    background: #ffffff;
-    color: #3a3a3a;
-    font-size: 1.1rem;
-    letter-spacing: 0;
-}
-
-.deal-numbers button.selected {
-    background: #3562cc;
-    color: #ffffff;
-}
-
-.deal-numbers button:disabled {
-    background: #dcd5d5;
-    color: #8d8787;
-}
-
-.deal-face {
-    flex: 1;
-    padding: 24px 20px;
-    border-radius: 12px;
-    background: #dfe2e9;
-    color: #3a3a3a;
-    text-align: center;
+.deal-table-center {
+    position: absolute;
+    top: 20%;
+    right: 20%;
+    bottom: 20%;
+    left: 20%;
+    border-radius: 50%;
+    background: var(--panel);
+    color: var(--muted);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 12px;
 }
 
-.deal-face.cover {
-    background: #333333;
-    color: #ffffff;
+.deal-table-center b {
+    font-size: 76px;
+    line-height: 1;
+    font-weight: 900;
+    color: var(--moon);
 }
 
-.deal-face-number {
-    font-size: 150px;
-    line-height: 1.1;
+.deal-page .deal-table button {
+    position: absolute;
+    width: 46px;
+    height: 46px;
+    margin: -23px 0 0 -23px;
+    border-radius: 23px;
+    background: var(--seat);
+    font-size: 19px;
+    font-weight: 700;
 }
 
-.deal-face-role {
-    margin: 0;
-    font-size: 60px;
-    font-weight: bold;
+.deal-page .deal-table button:disabled {
+    background: #4c1418;
+    color: #a5807b;
 }
 
-.deal-face-intro {
-    width: 100%;
-    text-align: left;
+.deal-page .deal-table button[aria-pressed="true"] {
+    background: var(--moon);
+    color: var(--ink);
 }
 
-.deal-link {
-    min-height: 44px;
-    background: none;
-    color: inherit;
-    text-decoration: underline;
+/* 看牌 */
+.deal-page.looking {
+    --bg: #170405;
 }
 
-.deal-overlay {
+.deal-content.look {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.deal-card-area {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.deal-card {
+    position: relative;
+    width: 310px;
+    max-width: 100%;
+    height: 470px;
+    height: clamp(280px, 100dvh - 350px, 470px);
+    margin: 20px 0 0;
+}
+
+.deal-card-face,
+.deal-card-back {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    border-radius: 24px;
+}
+
+/* 字故意調暗，旁邊的人比較難看到 */
+.deal-card-face {
+    padding: 0 24px 20px;
+    background: #33100f;
+    color: #d3b2ac80;
+    font-size: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 4px;
+}
+
+.deal-card-face h1 {
+    font-size: 34px;
+    line-height: 1.2;
+    color: #ecd6d180;
+}
+
+.deal-card-back {
+    background: #6b1b20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7%;
+    overflow: hidden;
+    transform-origin: 0 100%;
+    transition: bottom 0.15s, top 0.15s, transform 0.15s;
+}
+
+.deal-card-back::before {
+    content: "";
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    border: 2px solid var(--line);
+    border-radius: 16px;
+}
+
+.looking .deal-card-back {
+    top: -24px;
+    bottom: 160px;
+    transform: rotate(-3deg);
+}
+
+.deal-moon {
+    height: 28%;
+}
+
+.looking .deal-moon {
+    height: 40%;
+}
+
+.deal-card-number {
+    font-size: 20px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.deal-card-number b {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 96px;
+    line-height: 1;
+    font-weight: 900;
+}
+
+.deal-page .deal-btn.hold {
+    min-height: 84px;
+    border-radius: 24px;
+    font-size: 22px;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.looking .deal-btn.hold {
+    background: #c9ac52;
+    box-shadow: 0 0 0 6px #4c4527;
+}
+
+.deal-actions .gone {
+    visibility: hidden;
+}
+
+/* 選單、確認視窗、整頁畫面 */
+.deal-overlay,
+.deal-mask {
     position: fixed;
     top: 0;
     right: 0;
@@ -226,43 +808,157 @@
     left: 0;
     z-index: 2000;
     overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
-.deal-role-list {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
+.deal-overlay {
+    background: var(--bg);
 }
 
-.deal-role {
-    min-height: 56px;
-    padding: 0 14px;
-    border-radius: 12px;
-    background: #f0eaea;
-    color: #3a3a3a;
+.deal-mask {
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.65);
     display: flex;
     align-items: center;
-    gap: 12px;
+    justify-content: center;
 }
 
-.deal-role.bad {
-    background: #d23435;
-    color: #ffffff;
+.deal-mask.bottom {
+    padding: 0;
+    align-items: flex-end;
 }
 
-.deal-role b {
-    width: 32px;
-    font-size: 1.4rem;
+.deal-dialog {
+    width: 100%;
+    max-width: 330px;
+    padding: 28px 20px 20px;
+    border-radius: 24px;
+    background: var(--panel);
+    display: grid;
+    gap: 10px;
+    text-align: center;
 }
 
-/* 確認視窗：不透明淺底配深色字 */
-.deal-page .modal-container {
-    background: #f0eaea;
-    color: #3a3a3a;
+.deal-dialog h2 {
+    font-size: 24px;
 }
 
-@media (max-width: 359px) {
-    .deal-numbers {
-        grid-template-columns: repeat(5, 44px);
+.deal-dialog > div {
+    margin-bottom: 12px;
+}
+
+.deal-sheet {
+    width: 100%;
+    max-width: 480px;
+    border-radius: 24px 24px 0 0;
+    background: var(--panel);
+    display: grid;
+}
+
+.deal-sheet h2 {
+    padding: 20px;
+    font-size: 24px;
+}
+
+.deal-page .deal-sheet > button,
+.deal-page .deal-sheet > a {
+    min-height: 60px;
+    padding: 0 20px;
+    border-top: 1px solid var(--seat);
+    background: none;
+    color: inherit;
+    font-size: 18px;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.deal-sheet-close {
+    padding: 12px 20px 20px;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    display: grid;
+}
+
+/* 比較矮的手機畫面 */
+@media (max-height: 720px) {
+    form.deal-content {
+        padding-top: 14px;
+        gap: 10px;
+    }
+
+    .deal-pin-input div {
+        height: 56px;
+    }
+
+    .deal-title.seat {
+        margin-top: 0;
+    }
+
+    .deal-table {
+        max-width: 296px;
+    }
+
+    .deal-content.picker {
+        gap: 14px;
+    }
+
+    .deal-content.picker section {
+        gap: 8px;
+    }
+
+    .looking .deal-card-back {
+        top: -12px;
+    }
+
+    .deal-content.look {
+        padding-top: 16px;
+        gap: 6px;
+    }
+
+    .deal-actions.still {
+        gap: 6px;
+        padding-top: 4px;
+    }
+
+    .deal-page .deal-btn.hold {
+        min-height: 72px;
+    }
+
+    .deal-card {
+        height: clamp(280px, 100dvh - 310px, 470px);
+    }
+
+    .deal-card-number b {
+        font-size: 72px;
+    }
+}
+
+@media (max-width: 380px) {
+    .deal-role {
+        padding: 0 10px;
+    }
+
+    .deal-role b {
+        width: 34px;
+        font-size: 24px;
+    }
+
+    .deal-role-name {
+        font-size: 16px;
+    }
+
+    .deal-title.seat + .deal-small {
+        font-size: 13px;
+    }
+
+    .deal-table-center b {
+        font-size: 60px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .deal-card-back {
+        transition: none;
     }
 }
