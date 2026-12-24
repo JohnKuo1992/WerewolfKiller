@@ -46,12 +46,13 @@ function wakeUp(game, name, isWanted, lines) {
 	if (all.length == 0) {
 		return [];
 	}
-	var alive = all.filter((number) => !game.deaths[number]);
-	var isOut = !game.isFirst && alive.length == 0;
+	// 第一晚還沒有人出局
+	var numbers = all.map((number) => ({number: number, isOut: !game.isFirst && Boolean(game.deaths[number])}));
+	var isOut = _.every(numbers, "isOut");
 	return [
 		{
 			name: name,
-			note: isOut ? `${all.join("、")} 號已出局，念完即可` : `${(game.isFirst ? all : alive).join("、")} 號`,
+			numbers: numbers,
 			isOut: isOut,
 			lines: _.concat(
 				{say: `${name}請睜眼`},

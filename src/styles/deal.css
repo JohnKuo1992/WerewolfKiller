@@ -608,9 +608,8 @@
     gap: 8px;
 }
 
-.deal-script.out {
-    background: #2a0709;
-    box-shadow: inset 0 0 0 1px #74383a;
+.deal-script-head s {
+    text-decoration: line-through 2px #ff6a60;
 }
 
 .deal-script-head {

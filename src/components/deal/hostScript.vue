@@ -14,10 +14,21 @@
 				</button>
 			</div>
 			<div class="deal-script-tip">大字照著念，括號裡的小字是給你看的提示。</div>
-			<section v-for="block in scripts[tab].blocks" :key="block.name" class="deal-script" :class="{out: block.isOut}">
+			<section v-for="block in scripts[tab].blocks" :key="block.name" class="deal-script">
 				<div class="deal-script-head">
-					<h2>{{ block.name }}</h2>
-					<span>{{ block.note }}</span>
+					<h2>{{ block.name }}{{ block.isOut ? "（仍要唸完）" : "" }}</h2>
+					<!-- 出局的號碼用紅線劃掉 -->
+					<div v-if="block.isOut">
+						<s>{{ block.numbers.map((item) => item.number).join("、") }} 號</s>
+					</div>
+					<div v-else-if="block.numbers">
+						<template v-for="(item, index) in block.numbers"
+							><template v-if="index > 0">、</template
+							><component :is="item.isOut ? 's' : 'span'" :key="item.number">{{ item.number }}</component></template
+						>
+						號
+					</div>
+					<div v-else>{{ block.note }}</div>
 				</div>
 				<template v-for="(line, index) in block.lines">
 					<div v-if="line.say" :key="index" class="deal-script-say">{{ line.say }}</div>
