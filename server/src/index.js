@@ -165,41 +165,51 @@ export class Game extends DurableObject {
 	}
 }
 
-export default {
-	async fetch(request, env) {
-		const [, api, id, action, extra] = new URL(request.url).pathname.split("/");
-		if (api !== "api" || !id || extra !== undefined) {
-			return fail(404, "bad");
-		}
-		// 只收 JSON，別的網站就不能偷偷代送
-		if (request.method !== "POST" || !(request.headers.get("content-type") || "").startsWith("application/json")) {
-			return fail(405, "bad");
-		}
-		const text = await request.text();
-		let body;
-		try {
-			body = text.length <= 2000 && JSON.parse(text);
-		} catch (e) {
-			body = null;
-		}
-		if (!body || typeof body !== "object") {
+async function handleRequest(request, env) {
+	const [, api, id, action, extra] = new URL(request.url).pathname.split("/");
+	if (api !== "api" || !id || extra !== undefined) {
+		return fail(404, "bad");
+	}
+	if (request.method !== "POST") {
+		return fail(405, "bad");
+	}
+	const text = await request.text();
+	let body;
+	try {
+		body = text.length <= 2000 && JSON.parse(text);
+	} catch (e) {
+		body = null;
+	}
+	if (!body || typeof body !== "object") {
+		return fail(400, "bad");
+	}
+
+	if (id === "new" && !action) {
+		if (!isValidDeck(body.cards)) {
 			return fail(400, "bad");
 		}
+		// 最後一個字是人數，掃碼後不用等連線就能畫出座位
+		const code =
+			Array.from({length: 9}, () => ID_CHARS[randomInt(ID_CHARS.length)]).join("") + body.cards.length.toString(16);
+		return json({code, ...(await env.GAMES.getByName(code).create(body.cards, body.lastPin))});
+	}
+	if (!ID_PATTERN.test(id) || !action) {
+		return fail(404, "gone");
+	}
+	const ip = request.headers.get("cf-connecting-ip") || "";
+	const [status, data] = await env.GAMES.getByName(id).handle(action, body, ip);
+	return json(data, status);
+}
 
-		if (id === "new" && !action) {
-			if (!isValidDeck(body.cards)) {
-				return fail(400, "bad");
-			}
-			// 最後一個字是人數，掃碼後不用等連線就能畫出座位
-			const code =
-				Array.from({length: 9}, () => ID_CHARS[randomInt(ID_CHARS.length)]).join("") + body.cards.length.toString(16);
-			return json({code, ...(await env.GAMES.getByName(code).create(body.cards, body.lastPin))});
+export default {
+	async fetch(request, env) {
+		const origin = request.headers.get("origin");
+		if (!origin || !env.ALLOWED_ORIGINS.split(" ").includes(origin)) {
+			return fail(403, "bad");
 		}
-		if (!ID_PATTERN.test(id) || !action) {
-			return fail(404, "gone");
-		}
-		const ip = request.headers.get("cf-connecting-ip") || "";
-		const [status, data] = await env.GAMES.getByName(id).handle(action, body, ip);
-		return json(data, status);
+		const response = await handleRequest(request, env);
+		response.headers.set("access-control-allow-origin", origin);
+		response.headers.set("vary", "origin");
+		return response;
 	},
 };

@@ -2,8 +2,12 @@
 name = "wkap-seats"
 main = "src/index.js"
 compatibility_date = "2026-01-01"
-workers_dev = false
-routes = [{ pattern = "wkap.fun/api/*", zone_name = "wkap.fun" }]
+# 用 Cloudflare 送的 workers.dev 網址，不用動到網域設定
+workers_dev = true
+
+[vars]
+# 只有這些網站的頁面可以使用，用空白分開；換網域時要加進來
+ALLOWED_ORIGINS = "https://wkap.fun"
 
 # 每一場遊戲是一個獨立的 Durable Object，同一場的要求會排隊處理，不會兩個人同時搶到同一個號碼
 [[durable_objects.bindings]]

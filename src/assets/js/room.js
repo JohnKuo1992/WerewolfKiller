@@ -14,15 +14,18 @@ import {countPlayers, dealGame, openGame, getViewed, saveViewed} from "@/assets/
 const ROOM_CODE = /^[a-z0-9]{9}[6-9a-f]$/;
 const TOKEN_KEY = "wkap.token";
 const TIMEOUT = 8000;
+// 座位登記伺服器的網址，編譯時用 SEAT_SERVER 指定；沒指定就用同一個網站
+const SERVER = process.env.SEAT_SERVER || window.location.origin;
 
 async function call(path, body) {
 	const abort = new AbortController();
 	const timer = setTimeout(() => abort.abort(), TIMEOUT);
 	let status, data;
 	try {
-		const response = await fetch(window.location.origin + "/api/" + path, {
+		const response = await fetch(SERVER + "/api/" + path, {
 			method: "POST",
-			headers: {"content-type": "application/json"},
+			// 用純文字送，瀏覽器就不用每次多問一次能不能連
+			headers: {"content-type": "text/plain"},
 			body: JSON.stringify(body),
 			signal: abort.signal,
 		});

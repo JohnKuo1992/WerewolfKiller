@@ -72,6 +72,7 @@ module.exports = {
             $: 'jquery',
             jQuery: 'jquery'
         }),
+        new webpack.EnvironmentPlugin({ SEAT_SERVER: '' }),
         new VueLoaderPlugin(),
         new CnameWebpackPlugin({
             domain: 'wkap.fun',
