@@ -144,12 +144,12 @@ export function saveHostGame(game) {
 	save(HOST_KEY, game);
 }
 
-// 這支手機在這一場看過幾號的牌；沒看過回傳 0
+// 這支手機在這一場看過幾號的牌；沒看過回傳 0。存 0 就是清掉
 export function getViewed(code) {
 	return _.get(_.find(load(VIEWED_KEY), {code: code}), "number", 0);
 }
 
 export function saveViewed(code, number) {
 	var others = _.reject(load(VIEWED_KEY) || [], {code: code});
-	save(VIEWED_KEY, _.takeRight(others, 9).concat({code: code, number: number}));
+	save(VIEWED_KEY, _.takeRight(others, 9).concat(number > 0 ? {code: code, number: number} : []));
 }

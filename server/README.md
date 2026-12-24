@@ -1,0 +1,7 @@
+# 座位登記伺服器
+
+放在 Cloudflare Workers，網址是 `wkap.fun/api/*`。每一場遊戲存 24 小時後自動刪除，不存任何個人資料。
+
+- 規則都在 `src/index.js`
+- 在自己電腦測試：`npm install` 後 `npm run dev`
+- 上線：Cloudflare 連結這個 GitHub 專案後，推送就會自動部署（根目錄設成 `server`，部署指令 `npx wrangler deploy`）

@@ -63,10 +63,18 @@
 			<button type="button" class="deal-btn secondary" @click="isPicking = true">自己挑角色</button>
 
 			<div class="deal-actions">
-				<button type="button" class="deal-btn" @click="submit">發牌</button>
+				<button type="button" class="deal-btn" :disabled="isDealing" @click="submit(createRoom)">
+					{{ isDealing ? "發牌中…" : "發牌" }}
+				</button>
 			</div>
 		</div>
 		<page-menu :game-roles="gameRoles"></page-menu>
+		<deal-failed
+			v-if="isFailed"
+			@retry="submit(createRoom)"
+			@local="submit(createLocalGame)"
+			@cancel="isFailed = false"
+		></deal-failed>
 		<role-picker
 			v-if="isPicking"
 			:player-num="playerNum"
@@ -80,12 +88,14 @@
 <script>
 import pageMenu from "@/components/deal/pageMenu.vue";
 import rolePicker from "@/components/deal/rolePicker.vue";
+import dealFailed from "@/components/deal/dealFailed.vue";
 import {recommendedSetting} from "@/assets/js/const.js";
 import {countCamps, listRoles} from "@/assets/js/roles.js";
-import {dealGame, getHostGame, saveHostGame} from "@/assets/js/deal.js";
+import {createRoom, createLocalGame} from "@/assets/js/room.js";
+import {getHostGame, saveHostGame} from "@/assets/js/deal.js";
 
 export default {
-	components: {pageMenu, rolePicker},
+	components: {pageMenu, rolePicker, dealFailed},
 	data: function() {
 		return {
 			playerNum: 12,
@@ -93,6 +103,8 @@ export default {
 			custom: null,
 			chosen: recommendedSetting[12][0],
 			isPicking: false,
+			isDealing: false,
+			isFailed: false,
 		};
 	},
 	computed: {
@@ -105,6 +117,8 @@ export default {
 	},
 	methods: {
 		listRoles: listRoles,
+		createRoom: createRoom,
+		createLocalGame: createLocalGame,
 		setPlayerNum: function(num) {
 			var index = this.choices.indexOf(this.chosen);
 			var isCustom = this.chosen == this.custom;
@@ -132,9 +146,20 @@ export default {
 			}
 			this.chosen = same || this.custom;
 		},
-		submit: function() {
-			var game = dealGame(this.chosen.countOfRole, _.get(getHostGame(), "pin", ""));
-			game.board = {title: this.chosen.title, countOfRole: this.chosen.countOfRole};
+		submit: async function(create) {
+			var board = {title: this.chosen.title, countOfRole: this.chosen.countOfRole};
+			var game;
+			this.isFailed = false;
+			this.isDealing = true;
+			try {
+				game = await create(board.countOfRole, _.get(getHostGame(), "pin", ""));
+			} catch (e) {
+				this.isFailed = true;
+				return;
+			} finally {
+				this.isDealing = false;
+			}
+			game.board = board;
 			saveHostGame(game);
 			this.$router.push("/host");
 			window.scrollTo(0, 0);

@@ -1,3 +1,5 @@
+// async / await 需要的支援程式
+import 'regenerator-runtime/runtime';
 import Vue from 'vue';
 import _ from 'lodash';
 import 'jquery.qrcode';
