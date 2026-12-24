@@ -588,24 +588,187 @@
     gap: 10px;
 }
 
-/* 主持人：讀稿 */
-.deal-tabs.three {
+/* 主持人：全部身份，最底下可以展開讀稿 */
+.deal-content.host-roles {
+    padding-top: 24px;
+}
+
+.deal-top {
+    position: relative;
+}
+
+.deal-page .deal-top button {
+    position: absolute;
+    top: 50%;
+    left: -10px;
+    width: 48px;
+    height: 48px;
+    margin-top: -24px;
+    padding-left: 10px;
+    background: none;
+    display: flex;
+    align-items: center;
+}
+
+.deal-top path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.deal-host-list {
+    display: grid;
+    gap: 14px;
+}
+
+.deal-role-day {
+    display: none;
+}
+
+.deal-page .deal-fold {
     position: sticky;
-    top: 0;
+    bottom: 0;
     z-index: 1;
-    margin: -10px -20px 0;
-    padding: 10px 20px;
+    flex: none;
+    margin: auto -20px 0;
+    min-height: 64px;
+    padding: 0 20px;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--seat);
+    font-size: 18px;
+    font-weight: 700;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.deal-page .deal-fold:focus-visible {
+    outline-offset: -4px;
+}
+
+.deal-fold path {
+    fill: var(--moon);
+}
+
+.deal-fold span {
+    flex: 1;
+}
+
+.deal-fold small {
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--muted);
+}
+
+/* 讀稿展開：名單縮小，讓號碼盡量一次看完 */
+.deal-content.host-roles.reading {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    padding-top: 8px;
+    gap: 6px;
+}
+
+.reading .deal-title {
+    font-size: 22px;
+    line-height: 40px;
+}
+
+.reading .deal-host-list {
+    flex: none;
+    max-height: calc(50vh - 54px);
+    max-height: calc(50dvh - 54px);
+    margin: 0 -20px;
+    padding: 2px 20px 4px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.reading .deal-note,
+.reading [role="status"],
+.reading .deal-role-death {
+    display: none;
+}
+
+.reading .deal-role-list {
+    gap: 6px 10px;
+}
+
+.deal-page .reading button.deal-role {
+    min-height: 48px;
+    padding: 0 12px 0 14px;
+    border-radius: 12px;
+}
+
+.reading .deal-role b {
+    width: 38px;
+    font-size: 24px;
+}
+
+.reading .deal-role-name .wolves,
+.reading .deal-role-name .priesthood {
+    padding-bottom: 0;
+}
+
+.reading .deal-role.dead .deal-role-name > span:first-child {
+    font-size: 15px;
+}
+
+.reading .deal-role-day {
+    display: block;
+    font-size: 14px;
+    color: var(--moon);
+}
+
+.deal-reader {
+    flex: 1;
+    min-height: 0;
+    margin: 0 -20px -6px;
+    padding: 12px 12px 0;
+    border-radius: 20px 20px 0 0;
+    background: var(--panel);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.deal-reader-scroll {
+    flex: 1;
+    min-height: 0;
+    padding-bottom: 14px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.deal-tabs.three {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
+}
+
+.deal-page .deal-reader .deal-tabs button[aria-pressed="false"] {
     background: var(--bg);
 }
 
 .deal-script {
     padding: 14px 16px 16px;
     border-radius: 16px;
-    background: var(--panel);
+    background: var(--bg);
     display: grid;
     gap: 8px;
+}
+
+.deal-script-head > div {
+    text-align: right;
+}
+
+.deal-script-say span {
+    display: inline-block;
 }
 
 .deal-script-head s {
@@ -1253,6 +1416,14 @@
         font-size: 72px;
     }
 
+    .reading .deal-role-list {
+        gap: 4px 10px;
+    }
+
+    .deal-page .reading button.deal-role {
+        min-height: 42px;
+    }
+
     .deal-death {
         padding: 16px 20px;
         gap: 10px;
@@ -1298,6 +1469,23 @@
 
     .deal-role-name {
         font-size: 16px;
+    }
+
+    .deal-page .reading button.deal-role {
+        padding: 0 8px;
+    }
+
+    .reading .deal-role b {
+        width: 30px;
+        font-size: 20px;
+    }
+
+    .reading .deal-role.dead .deal-role-name > span:first-child {
+        font-size: 14px;
+    }
+
+    .reading .deal-role-day {
+        font-size: 12px;
     }
 
     .deal-title.seat + .deal-small {

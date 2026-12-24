@@ -1,25 +1,25 @@
 <template>
-	<div class="deal-overlay">
-		<div class="deal-content">
-			<h1 class="deal-title center">主持人參考讀稿</h1>
-			<div class="deal-tabs three">
-				<button
-					v-for="(script, index) in scripts"
-					:key="index"
-					type="button"
-					:aria-pressed="String(index == tab)"
-					@click="choose(index)"
-				>
-					{{ script.name }}
-				</button>
-			</div>
+	<section class="deal-reader" aria-label="主持人參考讀稿">
+		<div class="deal-tabs three">
+			<button
+				v-for="(script, index) in scripts"
+				:key="index"
+				type="button"
+				:aria-pressed="String(index == tab)"
+				@click="choose(index)"
+			>
+				{{ script.name }}
+			</button>
+		</div>
+		<div ref="scroll" class="deal-reader-scroll">
 			<div class="deal-script-tip">大字照著念，括號裡的小字是給你看的提示。</div>
 			<section v-for="block in scripts[tab].blocks" :key="block.name" class="deal-script">
 				<div class="deal-script-head">
-					<h2>{{ block.name }}{{ block.isOut ? "（仍要唸完）" : "" }}</h2>
+					<h2>{{ block.name }}</h2>
 					<!-- 出局的號碼用紅線劃掉 -->
 					<div v-if="block.isOut">
 						<s>{{ block.numbers.map((item) => item.number).join("、") }} 號</s>
+						<div class="deal-script-tip">（仍要唸完）</div>
 					</div>
 					<div v-else-if="block.numbers">
 						<template v-for="(item, index) in block.numbers"
@@ -31,16 +31,15 @@
 					<div v-else>{{ block.note }}</div>
 				</div>
 				<template v-for="(line, index) in block.lines">
-					<div v-if="line.say" :key="index" class="deal-script-say">{{ line.say }}</div>
+					<div v-if="line.say" :key="index" class="deal-script-say">
+						{{ line.say }}<span v-if="line.then">{{ line.then }}</span>
+					</div>
 					<div v-else :key="index" class="deal-script-tip">（{{ line.tip }}）</div>
 				</template>
 			</section>
 			<div class="deal-note center">{{ scripts[tab].ending }}</div>
-			<div class="deal-actions">
-				<button type="button" class="deal-btn" @click="close">關閉</button>
-			</div>
 		</div>
-	</div>
+	</section>
 </template>
 
 <script>
@@ -63,7 +62,7 @@ export default {
 	methods: {
 		choose: function(index) {
 			this.$emit("choose", index);
-			this.$el.scrollTop = 0;
+			this.$refs.scroll.scrollTop = 0;
 		},
 	},
 };

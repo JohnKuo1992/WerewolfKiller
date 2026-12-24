@@ -68,6 +68,11 @@ function wakeUp(game, name, isWanted, lines) {
 function nightScript(roles, deaths, isFirst) {
 	var game = {roles: roles, deaths: deaths, isFirst: isFirst};
 	var wake = (id, lines) => wakeUp(game, roleCard[id].text, (role) => role == id, lines);
+	// then 接在同一句後面，放不下時從這裡換行
+	var meet =
+		roles.indexOf("werewolvesKing") >= 0
+			? {say: "請確認彼此身份，", then: "狼王請比出大拇指"}
+			: {say: "請確認彼此身份"};
 	return _.concat(
 		{name: "開始", lines: [{say: "天黑請閉眼"}]},
 		wake("magician", [{say: "請選擇你今夜要交換的對象"}]),
@@ -76,7 +81,7 @@ function nightScript(roles, deaths, isFirst) {
 			game,
 			"狼人",
 			(role) => roleCard[role].position == "wolves",
-			_.concat(isFirst ? {say: "請確認彼此身份"} : [], {say: "狼人請殺人"})
+			_.concat(isFirst ? meet : [], {say: "狼人請殺人"})
 		),
 		wake("wolfBeauty", [{say: "請選擇你要誘惑的對象"}]),
 		wake(
@@ -88,7 +93,7 @@ function nightScript(roles, deaths, isFirst) {
 				isFirst ? [] : {tip: "同一晚不能同時用解藥和毒藥"}
 			)
 		),
-		wake("seer", [{say: "請選擇你要查驗的對象"}, {tip: "用手勢告知身份"}]),
+		wake("seer", [{say: "請選擇你要查驗的對象"}, {tip: "用手勢告知身份，👍🏻是好人｜👎🏻是壞人"}]),
 		// 只在第一晚睜眼，讓主持人核對號碼
 		isFirst ? wake("hunter", []) : [],
 		isFirst ? wake("knight", []) : []
