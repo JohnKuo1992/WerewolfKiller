@@ -2,8 +2,9 @@
 name = "wkap-seats"
 main = "src/index.js"
 compatibility_date = "2026-01-01"
-# 用 Cloudflare 送的 workers.dev 網址，不用動到網域設定
-workers_dev = true
+# 只接管 wkap.fun/api/ 開頭的網址，其他頁面照舊由 GitHub Pages 提供
+workers_dev = false
+routes = [{ pattern = "wkap.fun/api/*", zone_name = "wkap.fun" }]
 
 [vars]
 # 只有這些網站的頁面可以使用，用空白分開；換網域時要加進來
