@@ -5,6 +5,7 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 require('bootstrap-icons/font/bootstrap-icons.css');
 
 import '@/styles/custom.css';
+import '@/styles/deal.css';
 import App from '@/App.vue';
 import router from '@/router/index.js'
 

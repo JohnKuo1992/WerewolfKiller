@@ -1,24 +1,3 @@
-const VICTORY_CON = {
-    'KILL_SIDE': 'KS',
-    'KILL_ALL': 'KA',
-}
-
-const WEREWOLVES_KING_RULE = {
-    'SUICIDE_CAN_KILL': 'CK',
-    'SUICIDE_CAN_NOT_KILL': 'CNK',
-}
-
-const WITCH_SELF_HELP_CON = {
-    'ONLY_FIRST': 'OF',
-    'CAN_NOT': 'CN',
-    'ALL_CAN': 'AC',
-}
-
-const SHERIFF_RULE = {
-    'ONE_SHOT_LOST': 'OSL',
-    'TWO_SHOW_LOST': 'TSL',
-}
-
 const roleCard = {
     'werewolvesKing': {
         'id': 'werewolvesKing',
@@ -248,12 +227,6 @@ const recommendedSetting = {
                 'villagers': 2,
             },
             'highLightRole': ['witch'],
-            'rule': {
-                'hasSheriff': false,
-                'sheriffRule': '',
-                'witchRule': WITCH_SELF_HELP_CON.ONLY_FIRST,
-                'victoryCon': VICTORY_CON.KILL_ALL,
-            }
         },
         {
             'id': 'P6-B',
@@ -267,12 +240,6 @@ const recommendedSetting = {
                 'villagers': 2,
             },
             'highLightRole': ['hunter'],
-            'rule': {
-                'hasSheriff': false,
-                'sheriffRule': '',
-                'witchRule': WITCH_SELF_HELP_CON.ONLY_FIRST,
-                'victoryCon': VICTORY_CON.KILL_ALL,
-            }
         },
         {
             'id': 'P6-C',
@@ -286,12 +253,6 @@ const recommendedSetting = {
                 'villagers': 2,
             },
             'highLightRole': ['guard'],
-            'rule': {
-                'hasSheriff': false,
-                'sheriffRule': '',
-                'witchRule': WITCH_SELF_HELP_CON.ONLY_FIRST,
-                'victoryCon': VICTORY_CON.KILL_ALL,
-            }
         }
     ],
     '7': [{
@@ -307,12 +268,6 @@ const recommendedSetting = {
                 'hunter': 1,
                 'villagers': 2,
             },
-            'rule': {
-                'hasSheriff': false,
-                'sheriffRule': '',
-                'witchRule': WITCH_SELF_HELP_CON.ONLY_FIRST,
-                'victoryCon': VICTORY_CON.KILL_SIDE,
-            }
         },
         {
             'id': 'P7-B',
@@ -329,12 +284,6 @@ const recommendedSetting = {
                 'villagers': 1,
             },
             'highLightRole': ['guard', 'villagers'],
-            'rule': {
-                'hasSheriff': false,
-                'sheriffRule': '',
-                'witchRule': WITCH_SELF_HELP_CON.ONLY_FIRST,
-                'victoryCon': VICTORY_CON.KILL_SIDE,
-            }
         }
     ],
     '8': [{
@@ -350,12 +299,6 @@ const recommendedSetting = {
                 'knight': 0,
                 'villagers': 2,
             },
-            'rule': {
-                'hasSheriff': false,
-                'sheriffRule': '',
-                'witchRule': WITCH_SELF_HELP_CON.ONLY_FIRST,
-                'victoryCon': VICTORY_CON.KILL_SIDE,
-            }
         },
         {
             'id': 'P8-B',
@@ -372,12 +315,6 @@ const recommendedSetting = {
                 'villagers': 3,
             },
             'highLightRole': ['werewolvesKing'],
-            'rule': {
-                'hasSheriff': false,
-                'sheriffRule': '',
-                'witchRule': WITCH_SELF_HELP_CON.ONLY_FIRST,
-                'victoryCon': VICTORY_CON.KILL_SIDE,
-            }
         },
         // {
         //     'title': '諸神黃昏',
@@ -416,12 +353,6 @@ const recommendedSetting = {
                 'villagers': 3,
             },
             'highLightRole': ['werewolvesKing', 'hunter'],
-            'rule': {
-                'hasSheriff': false,
-                'sheriffRule': '',
-                'witchRule': WITCH_SELF_HELP_CON.ONLY_FIRST,
-                'victoryCon': VICTORY_CON.KILL_SIDE,
-            }
         },
         {
             'id': 'P9-B',
@@ -438,12 +369,6 @@ const recommendedSetting = {
             },
             'highLightRole': ['wolfBeauty', 'knight'],
 
-            'rule': {
-                'hasSheriff': false,
-                'sheriffRule': '',
-                'witchRule': WITCH_SELF_HELP_CON.ONLY_FIRST,
-                'victoryCon': VICTORY_CON.KILL_SIDE,
-            }
         },
         {
             'id': 'P9-C',
@@ -459,12 +384,6 @@ const recommendedSetting = {
                 'villagers': 3,
             },
             'highLightRole': ['ghostRider', 'knight'],
-            'rule': {
-                'hasSheriff': false,
-                'sheriffRule': '',
-                'witchRule': WITCH_SELF_HELP_CON.ONLY_FIRST,
-                'victoryCon': VICTORY_CON.KILL_SIDE,
-            }
         },
 
     ],
@@ -482,12 +401,6 @@ const recommendedSetting = {
                 'villagers': 4,
             },
             'highLightRole': ['werewolvesKing'],
-            'rule': {
-                'hasSheriff': false,
-                'sheriffRule': '',
-                'witchRule': WITCH_SELF_HELP_CON.ONLY_FIRST,
-                'victoryCon': VICTORY_CON.KILL_SIDE,
-            }
         },
         // {
         //     'title': '基本警長局',
@@ -523,12 +436,6 @@ const recommendedSetting = {
                 'villagers': 3,
             },
             'highLightRole': ['werewolvesKing', 'ghostRider', 'knight'],
-            'rule': {
-                'hasSheriff': false,
-                'sheriffRule': '',
-                'witchRule': WITCH_SELF_HELP_CON.CAN_NOT,
-                'victoryCon': VICTORY_CON.KILL_SIDE,
-            }
         },
     ],
     '11': [{
@@ -546,12 +453,6 @@ const recommendedSetting = {
                 'villagers': 3,
             },
             'highLightRole': ['werewolvesKing'],
-            'rule': {
-                'hasSheriff': false,
-                'sheriffRule': '',
-                'witchRule': WITCH_SELF_HELP_CON.ONLY_FIRST,
-                'victoryCon': VICTORY_CON.KILL_SIDE,
-            },
         }, {
             'id': 'P11-B',
             'title': '惡靈騎士 + 狼王（4狼）',
@@ -568,12 +469,6 @@ const recommendedSetting = {
                 'villagers': 3,
             },
             'highLightRole': ['werewolvesKing', 'ghostRider'],
-            'rule': {
-                'hasSheriff': false,
-                'sheriffRule': '',
-                'witchRule': WITCH_SELF_HELP_CON.ONLY_FIRST,
-                'victoryCon': VICTORY_CON.KILL_SIDE,
-            },
         },
         {
             'id': 'P11-C',
@@ -591,12 +486,6 @@ const recommendedSetting = {
                 'villagers': 4,
             },
             'highLightRole': ['werewolvesKing', 'wolfBeauty'],
-            'rule': {
-                'hasSheriff': false,
-                'sheriffRule': '',
-                'witchRule': WITCH_SELF_HELP_CON.ONLY_FIRST,
-                'victoryCon': VICTORY_CON.KILL_SIDE,
-            },
         }
     ],
     '12': [{
@@ -614,12 +503,6 @@ const recommendedSetting = {
                 'villagers': 4,
             },
             'highLightRole': ['werewolvesKing', 'knight', 'hunter'],
-            'rule': {
-                'hasSheriff': true,
-                'sheriffRule': SHERIFF_RULE.TWO_SHOW_LOST,
-                'witchRule': WITCH_SELF_HELP_CON.CAN_NOT,
-                'victoryCon': VICTORY_CON.KILL_SIDE,
-            }
         },
         {
             'id': 'P12-B',
@@ -637,12 +520,6 @@ const recommendedSetting = {
                 'villagers': 4,
             },
             'highLightRole': ['werewolvesKing', 'magician', 'hunter'],
-            'rule': {
-                'hasSheriff': true,
-                'sheriffRule': SHERIFF_RULE.TWO_SHOW_LOST,
-                'witchRule': WITCH_SELF_HELP_CON.CAN_NOT,
-                'victoryCon': VICTORY_CON.KILL_SIDE,
-            }
         },
         {
             'id': 'P12-C',
@@ -660,12 +537,6 @@ const recommendedSetting = {
                 'villagers': 4,
             },
             'highLightRole': ['wolfBeauty', 'knight', 'guard'],
-            'rule': {
-                'hasSheriff': true,
-                'sheriffRule': SHERIFF_RULE.TWO_SHOW_LOST,
-                'witchRule': WITCH_SELF_HELP_CON.CAN_NOT,
-                'victoryCon': VICTORY_CON.KILL_SIDE,
-            }
         },
         {
             'id': 'P12-D',
@@ -683,12 +554,6 @@ const recommendedSetting = {
                 'villagers': 4,
             },
             'highLightRole': ['ghostRider', 'knight', 'guard'],
-            'rule': {
-                'hasSheriff': true,
-                'sheriffRule': SHERIFF_RULE.TWO_SHOW_LOST,
-                'witchRule': WITCH_SELF_HELP_CON.CAN_NOT,
-                'victoryCon': VICTORY_CON.KILL_SIDE,
-            }
         },
     ],
     '13': [{
@@ -708,12 +573,6 @@ const recommendedSetting = {
                 'villagers': 5,
             },
             'highLightRole': ['werewolvesKing', 'whiteWolfKing', 'hunter', 'knight'],
-            'rule': {
-                'hasSheriff': true,
-                'sheriffRule': SHERIFF_RULE.TWO_SHOW_LOST,
-                'witchRule': WITCH_SELF_HELP_CON.CAN_NOT,
-                'victoryCon': VICTORY_CON.KILL_SIDE,
-            }
         },
         {
             'id': 'P13-B',
@@ -728,15 +587,9 @@ const recommendedSetting = {
                 'witch': 1,
                 'hunter': 1,
                 'magician': 1,
-                'villagers': 5,
+                'villagers': 4,
             },
             'highLightRole': ['werewolvesKing', 'wolfBeauty', 'hunter', 'magician'],
-            'rule': {
-                'hasSheriff': true,
-                'sheriffRule': SHERIFF_RULE.TWO_SHOW_LOST,
-                'witchRule': WITCH_SELF_HELP_CON.CAN_NOT,
-                'victoryCon': VICTORY_CON.KILL_SIDE,
-            }
         },
         {
             'id': 'P13-C',
@@ -754,12 +607,6 @@ const recommendedSetting = {
                 'villagers': 5,
             },
             'highLightRole': ['ghostRider', 'werewolvesKing', 'guard', 'knight'],
-            'rule': {
-                'hasSheriff': true,
-                'sheriffRule': SHERIFF_RULE.TWO_SHOW_LOST,
-                'witchRule': WITCH_SELF_HELP_CON.CAN_NOT,
-                'victoryCon': VICTORY_CON.KILL_SIDE,
-            }
         },
         // {
         //     'title': '誰是平民？',
@@ -805,12 +652,6 @@ const recommendedSetting = {
                 'villagers': 5,
             },
             'highLightRole': ['ghostRider', 'werewolvesKing', 'knight'],
-            'rule': {
-                'hasSheriff': true,
-                'sheriffRule': SHERIFF_RULE.TWO_SHOW_LOST,
-                'witchRule': WITCH_SELF_HELP_CON.CAN_NOT,
-                'victoryCon': VICTORY_CON.KILL_SIDE,
-            }
         },
         {
             'id': 'P14-B',
@@ -829,12 +670,6 @@ const recommendedSetting = {
                 'villagers': 5,
             },
             'highLightRole': ['werewolvesKing', 'whiteWolfKing', 'knight'],
-            'rule': {
-                'hasSheriff': true,
-                'sheriffRule': SHERIFF_RULE.TWO_SHOW_LOST,
-                'witchRule': WITCH_SELF_HELP_CON.CAN_NOT,
-                'victoryCon': VICTORY_CON.KILL_SIDE,
-            }
         },
         {
             'id': 'P14-C',
@@ -850,15 +685,9 @@ const recommendedSetting = {
                 'hunter': 1,
                 'guard': 1,
                 'magician': 1,
-                'villagers': 5,
+                'villagers': 4,
             },
             'highLightRole': ['werewolvesKing', 'wolfBeauty', 'magician'],
-            'rule': {
-                'hasSheriff': true,
-                'sheriffRule': SHERIFF_RULE.TWO_SHOW_LOST,
-                'witchRule': WITCH_SELF_HELP_CON.CAN_NOT,
-                'victoryCon': VICTORY_CON.KILL_SIDE,
-            }
         },
         // {
         //     'title': '誰是平民？',
@@ -904,12 +733,6 @@ const recommendedSetting = {
                 'knight': 1,
                 'villagers': 5,
             },
-            'rule': {
-                'hasSheriff': true,
-                'sheriffRule': SHERIFF_RULE.TWO_SHOW_LOST,
-                'witchRule': WITCH_SELF_HELP_CON.CAN_NOT,
-                'victoryCon': VICTORY_CON.KILL_SIDE,
-            }
         },
         {
             'id': 'P15-B',
@@ -928,14 +751,8 @@ const recommendedSetting = {
                 'knight': 1,
                 'villagers': 5,
             },
-            'rule': {
-                'hasSheriff': true,
-                'sheriffRule': SHERIFF_RULE.TWO_SHOW_LOST,
-                'witchRule': WITCH_SELF_HELP_CON.CAN_NOT,
-                'victoryCon': VICTORY_CON.KILL_SIDE,
-            }
         },
     ]
 }
 
-export { VICTORY_CON, WEREWOLVES_KING_RULE, WITCH_SELF_HELP_CON, SHERIFF_RULE, roleCard, roleIntroduction, recommendedSetting }
+export { roleCard, roleIntroduction, recommendedSetting }

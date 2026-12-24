@@ -26,19 +26,7 @@
 								</div>
 								<div class="ms-2">QR code 自動發牌<br />(沒帶到牌也能玩)<br /></div>
 							</div>
-							<div class="mt-2" style="display: flex;">
-								<div class="fs-4">
-									<i class="bi bi-check2-circle"></i>
-								</div>
-								<div class="ms-2">
-									主持人<span class="under-line">逐步輔助</span>、<span class="under-line">不怕念錯</span
-									><br />(新手也能輕鬆主持)
-								</div>
-							</div>
 							<div class="ht-30"></div>
-							<div class="text-end pb-2">
-								<span class="">最近更新時間：2022/08/18</span>
-							</div>
 						</div>
 					</div>
 				</div>
@@ -169,88 +157,6 @@
 								{{ sumText }}
 							</div>
 
-							<div class="ht-20"></div>
-							<div class="mt-2 text-start flex-center" style="color: rgb(185 185 185);">
-								<div class="col-6 text-end pe-1 fs-6"><span class="fs-7">（開發中）</span> 警長：</div>
-								<div class="col-6">
-									<div class="text-start flex-center" style="position: relative;">
-										<select
-											class="fs-7 px-2"
-											style="border-radius: 7px;height: 30px; width:100%; background-color: #bbbbbb; color: gray;"
-											disabled="true"
-										>
-											<option value="">開發中敬請期待</option>
-											<option value="">雙爆吞警徽</option>
-											<option value="">單爆吞警徽</option>
-										</select>
-									</div>
-								</div>
-							</div>
-
-							<div class="mt-2 text-start flex-center">
-								<div class="col-6 text-end pe-1">狼隊獲勝條件：</div>
-								<div class="col-6">
-									<div class="text-start flex-center" style="position: relative;">
-										<select
-											class="fs-7 px-2"
-											v-model="rule.victoryCon"
-											style="border-radius: 7px;height: 30px; width:100%; background-color: #ffffff;"
-										>
-											<option value="KS">屠邊（神職全死 或 平民全死）</option>
-											<option value="KA">屠城（好人全死）</option>
-										</select>
-										<div class="select-btn-icon flex-center" style="background-color: #ffffff; width:20px">
-											<i class="bi bi-caret-down-fill"></i>
-										</div>
-									</div>
-								</div>
-							</div>
-
-							<div class="ht-20"></div>
-							<div v-if="countOfRole.witch >= 1 || countOfRole.werewolvesKing >= 1" class="mt-2 text-center px-4">
-								<i class="bi bi-gear-fill"></i> 特殊設定
-								<hr class="m-0" />
-							</div>
-							<div v-if="countOfRole.witch >= 1" class="mt-2 text-start flex-center">
-								<div class="col-6 text-end pe-1">女巫自救：</div>
-								<div class="col-6">
-									<div class="text-start flex-center" style="position: relative;">
-										<select
-											v-if="countOfRole.witch >= 1"
-											class="fs-7 px-2"
-											v-model="rule.witchRule"
-											style="border-radius: 7px;height: 30px; width:100%; background-color: #ffffff;"
-										>
-											<option value="OF">第一晚可自救</option>
-											<option value="CN">全程不可自救</option>
-											<option value="AC">全程可自救</option>
-										</select>
-										<div class="select-btn-icon flex-center" style="background-color: #ffffff; width:20px">
-											<i class="bi bi-caret-down-fill"></i>
-										</div>
-									</div>
-								</div>
-							</div>
-
-							<div v-if="countOfRole.werewolvesKing >= 1" class="mt-2 text-start flex-center">
-								<div class="col-6 text-end pe-1">狼王自爆：</div>
-								<div class="col-6">
-									<div class="text-start flex-center" style="position: relative;">
-										<select
-											v-if="countOfRole.werewolvesKing >= 1"
-											class="fs-7 px-2"
-											v-model="rule.werewolvesKingRule"
-											style="border-radius: 7px;height: 30px; width:100%; background-color: #ffffff;"
-										>
-											<option value="CK">自爆可帶人</option>
-											<option value="CNK">自爆不可帶人</option>
-										</select>
-										<div class="select-btn-icon flex-center" style="background-color: #ffffff; width:20px">
-											<i class="bi bi-caret-down-fill"></i>
-										</div>
-									</div>
-								</div>
-							</div>
 							<div class="ht-10"></div>
 						</div>
 					</div>
@@ -261,7 +167,7 @@
 					:disabled="isDisableSubmit"
 					@click="submit"
 				>
-					<span class="fs-4">開&ensp;始</span>
+					<span class="fs-4">發&ensp;牌</span>
 				</button>
 			</div>
 		</div>
@@ -313,14 +219,8 @@ import ruleModal from "@/components/common/ruleModal.vue";
 
 import countBtn from "@/components/hostSettingPage/countBtn.vue";
 import board from "@/components/hostSettingPage/board.vue";
-import {
-	VICTORY_CON,
-	WEREWOLVES_KING_RULE,
-	WITCH_SELF_HELP_CON,
-	SHERIFF_RULE,
-	roleCard,
-	recommendedSetting,
-} from "@/assets/js/const.js";
+import {roleCard, recommendedSetting} from "@/assets/js/const.js";
+import {dealGame, getHostGame, saveHostGame} from "@/assets/js/deal.js";
 
 export default {
 	components: {
@@ -346,13 +246,6 @@ export default {
 			isWarn: false,
 			isDisableSubmit: false,
 			countOfRole: {},
-			rule: {
-				victoryCon: VICTORY_CON.KILL_SIDE,
-				hasSheriff: false,
-				sheriffRule: "",
-				witchRule: WITCH_SELF_HELP_CON.ONLY_FIRST,
-				werewolvesKingRule: WEREWOLVES_KING_RULE.SUICIDE_CAN_NOT_KILL,
-			},
 			wolvesCount: 0,
 			priesthoodCount: 0,
 		};
@@ -390,30 +283,9 @@ export default {
 					}
 				});
 
-				if (this.wolvesCount == 0) {
-					this.isWarn = true;
-					this.isDisableSubmit = true;
-				} else if (this.priesthoodCount == 0) {
-					this.isWarn = true;
-					if (this.rule.victoryCon == VICTORY_CON.KILL_SIDE) {
-						this.isDisableSubmit = true;
-					} else {
-						this.isDisableSubmit = false;
-					}
-				} else {
-					this.isWarn = false;
-					this.isDisableSubmit = false;
-				}
-			},
-		},
-		"rule.victoryCon": {
-			immediate: true,
-			handler(val) {
-				if (val == VICTORY_CON.KILL_SIDE && this.priesthoodCount == 0) {
-					this.isDisableSubmit = true;
-				} else {
-					this.isDisableSubmit = false;
-				}
+				// 沒有狼人或沒有好人都不能玩；沒有神職只提醒，不阻止
+				this.isDisableSubmit = this.wolvesCount == 0 || this.wolvesCount >= this.playerNum;
+				this.isWarn = this.isDisableSubmit || this.priesthoodCount == 0;
 			},
 		},
 	},
@@ -425,10 +297,6 @@ export default {
 			this.initCountOfRole();
 			_.forEach(data.countOfRole, (count, roleID) => {
 				this.countOfRole[roleID] = count;
-			});
-
-			_.forEach(data.rule, (ruleValue, ruleID) => {
-				this.rule[ruleID] = ruleValue;
 			});
 		},
 		initCountOfRole: function() {
@@ -463,37 +331,18 @@ export default {
 				this.countOfRole[roleID] = 0;
 			}
 		},
-		licensing: function(countOfRole) {
-			//發牌
-			var arr = [];
-			_.forEach(countOfRole, (count, role) => {
-				for (var i = 0; i < count; i++) {
-					arr.push(this.roleCard[role].urlShorthand);
-				}
-			});
-			// 洗牌
-			_.forEach(arr, (role, index) => {
-				var randonIndex = _.random(0, arr.length - 1);
-				var temp = arr[index];
-				arr[index] = arr[randonIndex];
-				arr[randonIndex] = temp;
-			});
-
-			var alphabet = "abcdefghijklmnopqrstuvwxyz".split("");
-
-			var urlData = {
-				p: _.join(arr, ""),
-				r: _.join(_.values(this.rule)),
-				gid: _.sample(alphabet) + _.random(1000, 9999),
-			};
-
-			window.location.href =
-				window.location.origin + window.location.pathname + "#/gameRoom/" + encodeURIComponent(JSON.stringify(urlData));
-			window.document.documentElement.scrollTop = 0;
-		},
 		submit: function() {
-			this.countOfRole.villagers = this.villagers;
-			this.licensing(this.countOfRole);
+			var countOfRole = _.pickBy(Object.assign({}, this.countOfRole, {villagers: this.villagers}), (count) => count > 0);
+			var lastPin = _.get(getHostGame(), "pin", "");
+			var game = dealGame(countOfRole, lastPin);
+			game.board = {
+				title: "本場角色",
+				countOfRole: countOfRole,
+				highLightRole: _.keys(countOfRole),
+			};
+			saveHostGame(game);
+			this.$router.push("/host");
+			window.scrollTo(0, 0);
 		},
 		openInfo: function(camp) {
 			this.isShowIntroduce = true;

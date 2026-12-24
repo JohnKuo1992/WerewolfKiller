@@ -15,7 +15,10 @@ module.exports = {
     entry: './src/index.js',
     output: {
         path: path.resolve(__dirname, 'dist'),
-        filename: 'main.[hash].bundle.js',
+        filename: 'main.[fullhash].bundle.js',
+        // 舊的 md4 在 Node 17 以後不能用
+        hashFunction: 'xxhash64',
+        clean: true,
     },
     devServer: {
         static: path.join(__dirname, 'dist'),
@@ -45,7 +48,8 @@ module.exports = {
             {
                 //IMAGE LOADER
                 test: /\.(jpe?g|png|gif|svg)$/i,
-                loader: 'file-loader'
+                loader: 'file-loader',
+                options: { name: '[md5:hash:hex].[ext]' }
             },
             {
                 test: /\.html$/,

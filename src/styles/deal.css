@@ -1,0 +1,268 @@
+/* 發牌流程：主持人的 QR code 頁、玩家的加入與看牌頁 */
+
+.deal-page {
+    min-height: 100vh;
+    color: #ffffff;
+    touch-action: manipulation;
+}
+
+.deal-content {
+    width: 100%;
+    max-width: 540px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0 auto;
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.deal-title {
+    margin: 0;
+    padding: 0 40px;
+    font-size: 1.5rem;
+    font-weight: bold;
+    text-align: center;
+}
+
+.deal-card {
+    padding: 20px 16px;
+    border-radius: 12px;
+    background: #f0eaea;
+    color: #3a3a3a;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.deal-card.board-info {
+    display: block;
+}
+
+.deal-qr-card {
+    padding: 20px;
+    border-radius: 12px;
+    background: #ffffff;
+    color: #3a3a3a;
+    text-align: center;
+}
+
+.deal-qrcode canvas {
+    width: 230px;
+    height: 230px;
+    margin-bottom: 12px;
+}
+
+.deal-pin {
+    padding-left: 10px;
+    font-size: 60px;
+    line-height: 1.15;
+    font-weight: bold;
+    letter-spacing: 10px;
+    color: #d23435;
+}
+
+.deal-pin-note {
+    text-align: center;
+}
+
+.deal-actions {
+    display: grid;
+    gap: 12px;
+}
+
+.deal-actions.two {
+    grid-template-columns: 1fr 1fr;
+    margin-top: auto;
+}
+
+.deal-content > .deal-actions:last-child:not(.two) {
+    margin-top: auto;
+}
+
+.deal-actions.two + .deal-actions:last-child:not(.two) {
+    margin-top: 0;
+}
+
+.deal-btn {
+    min-height: 52px;
+    border-radius: 12px;
+    background: #d23435;
+    color: #ffffff;
+    font-size: 1.1rem;
+    font-weight: bold;
+}
+
+.deal-btn.secondary {
+    background: #6d4a50;
+}
+
+.deal-btn:disabled {
+    background: #5c5c5c;
+    color: #c9c9c9;
+}
+
+.deal-pin-input {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+}
+
+.deal-pin-input div {
+    height: 64px;
+    border: 2px solid #8a8686;
+    border-radius: 10px;
+    background: #ffffff;
+    font-size: 2rem;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.deal-pin-input:focus-within .next {
+    border-color: #3562cc;
+    box-shadow: 0 0 0 2px #3562cc;
+}
+
+.deal-pin-input.wrong div {
+    border-color: #d23435;
+}
+
+/* 真正的輸入框蓋在四個格子上面，看不見但點得到 */
+.deal-pin-input input {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    opacity: 0;
+    font-size: 16px;
+}
+
+.deal-error {
+    color: #b02324;
+    font-weight: bold;
+}
+
+.deal-numbers {
+    display: grid;
+    grid-template-columns: repeat(6, 44px);
+    justify-content: space-between;
+    row-gap: 12px;
+}
+
+.deal-numbers button {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 22px;
+    background: #ffffff;
+    color: #3a3a3a;
+    font-size: 1.1rem;
+    letter-spacing: 0;
+}
+
+.deal-numbers button.selected {
+    background: #3562cc;
+    color: #ffffff;
+}
+
+.deal-numbers button:disabled {
+    background: #dcd5d5;
+    color: #8d8787;
+}
+
+.deal-face {
+    flex: 1;
+    padding: 24px 20px;
+    border-radius: 12px;
+    background: #dfe2e9;
+    color: #3a3a3a;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+}
+
+.deal-face.cover {
+    background: #333333;
+    color: #ffffff;
+}
+
+.deal-face-number {
+    font-size: 150px;
+    line-height: 1.1;
+}
+
+.deal-face-role {
+    margin: 0;
+    font-size: 60px;
+    font-weight: bold;
+}
+
+.deal-face-intro {
+    width: 100%;
+    text-align: left;
+}
+
+.deal-link {
+    min-height: 44px;
+    background: none;
+    color: inherit;
+    text-decoration: underline;
+}
+
+.deal-overlay {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 2000;
+    overflow-y: auto;
+}
+
+.deal-role-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.deal-role {
+    min-height: 56px;
+    padding: 0 14px;
+    border-radius: 12px;
+    background: #f0eaea;
+    color: #3a3a3a;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.deal-role.bad {
+    background: #d23435;
+    color: #ffffff;
+}
+
+.deal-role b {
+    width: 32px;
+    font-size: 1.4rem;
+}
+
+/* 確認視窗：不透明淺底配深色字 */
+.deal-page .modal-container {
+    background: #f0eaea;
+    color: #3a3a3a;
+}
+
+@media (max-width: 359px) {
+    .deal-numbers {
+        grid-template-columns: repeat(5, 44px);
+    }
+}

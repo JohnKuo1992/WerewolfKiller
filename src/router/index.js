@@ -1,11 +1,8 @@
 import Vue from 'vue'
 import VueRouter from 'vue-router'
 import hostSettingPage from "@/components/hostSettingPage.vue";
-import HostPage from "@/components/hostPage.vue";
-
-import GameRoom from '@/components/gameRoom.vue'
-import Player from '@/components/player.vue'
-
+import HostDeal from "@/components/hostDeal.vue";
+import JoinGame from "@/components/joinGame.vue";
 import Note from '@/components/note.vue'
 
 Vue.use(VueRouter)
@@ -16,20 +13,21 @@ export default new VueRouter({
             component: hostSettingPage,
         },
         {
-            path: '/gameRoom/:gameData',
-            component: GameRoom,
+            path: '/host',
+            component: HostDeal,
         },
         {
-            path: '/host/:hostData',
-            component: HostPage,
-        },
-        {
-            path: '/player/:playerData',
-            component: Player,
+            path: '/join/:code',
+            component: JoinGame,
         },
         {
             path: '/note',
             component: Note,
+        },
+        {
+            // 舊版的連結（/gameRoom、/player）已經不能用，回首頁
+            path: '*',
+            redirect: { path: '/', query: {} },
         }
     ]
 })
