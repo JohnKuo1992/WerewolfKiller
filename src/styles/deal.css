@@ -673,13 +673,16 @@
 
 /* 玩家入座 */
 .deal-pin-input {
-    position: relative;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 10px;
 }
 
-.deal-pin-input div {
+.deal-page button.deal-pin-input {
+    background: none;
+}
+
+.deal-pin-input span {
     height: 68px;
     border-radius: 16px;
     background: var(--panel);
@@ -691,20 +694,77 @@
     font-weight: 700;
 }
 
-.deal-pin-input:focus-within .next {
+/* 輸入 PIN 碼的小視窗，靠近螢幕下方才好按 */
+.deal-mask.pad {
+    padding: 12px;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+    align-items: flex-end;
+}
+
+.deal-pad {
+    width: 100%;
+    max-width: 366px;
+    margin-top: auto;
+    padding: 26px 20px 16px;
+    border-radius: 24px;
+    background: var(--panel);
+    text-align: center;
+    outline: none;
+}
+
+.deal-pad h2 {
+    font-family: "Noto Serif TC", "Songti TC", serif;
+    font-size: 28px;
+    font-weight: 900;
+}
+
+.deal-pad-text {
+    margin: 8px 0 18px;
+    color: var(--muted);
+}
+
+.deal-pad-text.warn {
+    color: var(--moon);
+}
+
+.deal-pad .deal-pin-input {
+    margin-bottom: 18px;
+}
+
+.deal-pad .deal-pin-input span {
+    background: var(--bg);
+}
+
+.deal-pad .deal-pin-input .next {
     box-shadow: inset 0 0 0 3px var(--moon);
 }
 
-/* 真正的輸入框蓋在四個格子上面，看不見但點得到 */
-.deal-pin-input input {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    border: 0;
-    opacity: 0;
-    font-size: 16px;
+.deal-pad-keys {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.deal-page .deal-pad-keys button {
+    min-height: 60px;
+    border-radius: 16px;
+    background: var(--seat);
+    font-size: 28px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.deal-page .deal-pad-keys button:active {
+    background: var(--line);
+}
+
+.deal-page .deal-pad-keys .plain {
+    background: none;
+    font-size: 18px;
 }
 
 .deal-table {
@@ -972,7 +1032,7 @@
         gap: 10px;
     }
 
-    .deal-pin-input div {
+    .deal-pin-input span {
         height: 56px;
     }
 
@@ -1016,6 +1076,17 @@
 
     .deal-card-number b {
         font-size: 72px;
+    }
+}
+
+/* 電腦上放在中間 */
+@media (min-width: 600px) and (min-height: 600px) {
+    .deal-mask.pad {
+        align-items: center;
+    }
+
+    .deal-pad {
+        margin-top: 0;
     }
 }
 

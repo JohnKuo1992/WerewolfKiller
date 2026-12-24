@@ -7,20 +7,11 @@
 
 		<!-- 輸入 PIN 碼、選號碼 -->
 		<form v-else-if="step == 'join'" class="deal-content" @submit.prevent="submit">
-			<h1 class="deal-title"><label for="pin">請輸入 PIN 碼</label></h1>
-			<div class="deal-pin-input">
-				<div v-for="i in 4" :key="i" :class="{next: i == pin.length + 1}">{{ pin[i - 1] }}</div>
-				<input
-					id="pin"
-					ref="pin"
-					:value="pin"
-					type="text"
-					inputmode="numeric"
-					autocomplete="off"
-					@input="typePin($event.target)"
-				/>
-			</div>
-			<div class="deal-note">PIN 碼在主持人的手機上</div>
+			<h1 class="deal-title">PIN 碼</h1>
+			<button type="button" class="deal-pin-input" :aria-label="`PIN 碼 ${pin}，點一下可以修改`" @click="openPad('')">
+				<span v-for="i in 4" :key="i">{{ pin[i - 1] }}</span>
+			</button>
+			<div class="deal-note">輸入錯了？點上面的數字可以修改</div>
 			<h2 class="deal-title center seat">你坐幾號？</h2>
 			<div v-if="viewed > 0" class="deal-small center">你已經看過 {{ viewed }} 號的牌，這一場不能再換號碼。</div>
 			<div v-else class="deal-small center">（請務必與左右玩家核對，再次確認清楚自己的號碼）</div>
@@ -47,7 +38,7 @@
 				<span><i class="seated"></i>可以選</span><span><i class="taken"></i>已經有人坐</span>
 			</div>
 			<div class="deal-actions">
-				<button type="submit" class="deal-btn" :disabled="pin.length < 4 || number == 0 || isBusy">
+				<button type="submit" class="deal-btn" :disabled="!pin || number == 0 || isBusy">
 					{{ isBusy ? "入座中…" : "入座" }}
 				</button>
 			</div>
@@ -98,12 +89,21 @@
 		<page-menu v-if="step == 'join'"></page-menu>
 		<role-intro v-if="isShowIntro" :game-roles="gameRoles" start-with-all @close="isShowIntro = false"></role-intro>
 
-		<confirm-dialog v-if="problem == 'pin'" title="PIN 碼不符" ok-text="重新輸入" @ok="retypePin">
-			你開的可能是上一場的頁面，<br />請重新掃描主持人的 QR code。
-		</confirm-dialog>
-		<confirm-dialog v-if="problem == 'limit'" title="試太多次了" ok-text="知道了" @ok="retypePin">
-			請等一分鐘，<br />再看主持人的手機輸入 PIN 碼。
-		</confirm-dialog>
+		<!-- 掃完碼先問 PIN 碼，對了才選號碼 -->
+		<pin-pad
+			v-if="isPadOpen && playerNum > 0"
+			ref="pad"
+			:title="padTitle"
+			:problem="padProblem != ''"
+			:can-cancel="pin != ''"
+			:is-covered="problem != ''"
+			@done="checkPin"
+			@cancel="closePad"
+		>
+			<template v-if="padProblem == 'pin'">請再輸入一次。如果還是不對，<br />請重新掃描主持人的 QR code。</template>
+			<template v-else-if="padProblem == 'limit'">請等一分鐘，<br />再看主持人的手機輸入。</template>
+			<template v-else>PIN 碼在主持人的手機上</template>
+		</pin-pad>
 		<confirm-dialog v-if="problem == 'taken'" :title="`${wanted} 號已經有人坐了`" ok-text="重新選號碼" @ok="problem = ''">
 			請再確認一次自己的號碼。<br />如果你真的是 {{ wanted }} 號，<br />請主持人釋放這個座位。
 		</confirm-dialog>
@@ -123,12 +123,13 @@
 import pageMenu from "@/components/deal/pageMenu.vue";
 import roleIntro from "@/components/deal/roleIntro.vue";
 import confirmDialog from "@/components/deal/confirmDialog.vue";
+import pinPad from "@/components/deal/pinPad.vue";
 import {roleCard} from "@/assets/js/const.js";
 import {campOf, firstLine} from "@/assets/js/roles.js";
 import {joinRoom, getViewed, saveViewed} from "@/assets/js/room.js";
 
 export default {
-	components: {pageMenu, roleIntro, confirmDialog},
+	components: {pageMenu, roleIntro, confirmDialog, pinPad},
 	data: function() {
 		var code = this.$route.params.code;
 		var viewed = getViewed(code);
@@ -140,7 +141,11 @@ export default {
 			taken: [],
 			viewed: viewed,
 			number: viewed,
+			// 檢查過的 PIN 碼，還沒輸入對就是空的
 			pin: "",
+			isPadOpen: true,
+			// 小視窗要說明的錯誤：pin 不符、limit 試太多次
+			padProblem: "",
 			isBusy: false,
 			// 跳出哪個視窗，名稱跟 room.js 的錯誤一樣
 			problem: "",
@@ -153,6 +158,12 @@ export default {
 		};
 	},
 	computed: {
+		padTitle: function() {
+			if (this.padProblem) {
+				return this.padProblem == "pin" ? "PIN 碼不符" : "試太多次了";
+			}
+			return this.pin ? "修改 PIN 碼" : "請輸入 PIN 碼";
+		},
 		isLooking: function() {
 			return this.isHolding && this.role != null;
 		},
@@ -190,10 +201,12 @@ export default {
 			if (document.hidden && this.step != "join") {
 				this.step = "join";
 				this.pin = "";
+				this.taken = [];
 				this.role = null;
 				this.isHolding = false;
 				this.isShowIntro = false;
 				this.problem = "";
+				this.openPad("");
 			}
 		},
 		isTaken: function(i) {
@@ -207,42 +220,50 @@ export default {
 			}
 			this.number = i;
 		},
-		typePin: function(input) {
-			// 中文輸入法可能打出全形數字
-			this.pin = input.value
-				.replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 65248))
-				.replace(/\D/g, "")
-				.slice(0, 4);
-			input.value = this.pin;
-			if (this.pin.length == 4) {
-				// 收起手機鍵盤，才看得到下面的號碼
-				input.blur();
-				this.enter();
+		openPad: function(problem) {
+			this.padProblem = problem;
+			this.isPadOpen = true;
+			this.checking = null;
+			if (this.$refs.pad) {
+				this.$refs.pad.clear();
 			}
 		},
-		// PIN 碼打完就先看哪些號碼有人坐
-		enter: async function() {
-			var pin = this.pin;
+		closePad: function() {
+			this.isPadOpen = false;
+			this.checking = null;
+		},
+		// 檢查 PIN 碼，順便看哪些號碼有人坐
+		checkPin: async function(pin) {
+			// 檢查到一半按了取消或重新打開視窗，結果就不算數
+			var checking = {};
+			this.checking = checking;
 			try {
 				var data = await this.room.enter(pin);
-				if (pin != this.pin || this.step != "join") {
-					return;
-				}
-				this.taken = data.taken;
-				if (data.mine > 0) {
-					this.number = data.mine;
-					this.viewed = data.viewed ? data.mine : 0;
-				} else if (this.viewed > 0) {
-					this.loseSeat();
-				} else if (this.isTaken(this.number)) {
-					this.wanted = this.number;
-					this.number = 0;
-					this.problem = "taken";
+				if (checking == this.checking) {
+					this.pin = pin;
+					this.closePad();
+					this.showSeats(data);
 				}
 			} catch (e) {
-				if (pin == this.pin && this.step == "join" && !this.isBusy) {
-					this.fail(e, this.enter);
+				if (checking == this.checking) {
+					if (e.message == "gone") {
+						this.openPad("");
+					}
+					this.fail(e, () => this.checkPin(pin));
 				}
+			}
+		},
+		showSeats: function(data) {
+			this.taken = data.taken;
+			if (data.mine > 0) {
+				this.number = data.mine;
+				this.viewed = data.viewed ? data.mine : 0;
+			} else if (this.viewed > 0) {
+				this.loseSeat();
+			} else if (this.isTaken(this.number)) {
+				this.wanted = this.number;
+				this.number = 0;
+				this.problem = "taken";
 			}
 		},
 		loseSeat: function() {
@@ -262,7 +283,12 @@ export default {
 				this.enterQuietly();
 				return;
 			}
-			this.problem = ["pin", "limit", "taken", "gone"].indexOf(error.message) >= 0 ? error.message : "offline";
+			if (error.message == "pin" || error.message == "limit") {
+				this.step = "join";
+				this.openPad(error.message);
+				return;
+			}
+			this.problem = ["taken", "gone"].indexOf(error.message) >= 0 ? error.message : "offline";
 		},
 		enterQuietly: async function() {
 			try {
@@ -276,7 +302,7 @@ export default {
 			this.again();
 		},
 		submit: async function() {
-			if (this.pin.length < 4 || this.number == 0 || this.isBusy) {
+			if (!this.pin || this.number == 0 || this.isBusy) {
 				return;
 			}
 			var number = this.number;
@@ -301,18 +327,13 @@ export default {
 					this.taken = this.taken.concat(number);
 				}
 				if (e.message == "locked") {
-					this.enter();
+					this.checkPin(pin);
 					return;
 				}
 				this.fail(e, this.submit);
 			} finally {
 				this.isBusy = false;
 			}
-		},
-		retypePin: function() {
-			this.problem = "";
-			this.pin = "";
-			this.$refs.pin.focus();
 		},
 		hold: function(event) {
 			if (event.button > 0 || this.isHolding) {
