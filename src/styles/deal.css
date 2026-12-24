@@ -2,6 +2,8 @@
 
 .deal-page {
     --bg: #3b0b0f;
+    /* 電腦上，手機寬度以外的兩側 */
+    --outside: #1f1b1c;
     --panel: #5a1a1e;
     --seat: #7d2d31;
     --line: #b87572;
@@ -13,7 +15,7 @@
     --god: #3562cc;
     min-height: 100vh;
     min-height: 100dvh;
-    background: var(--bg);
+    background: var(--outside);
     color: var(--text);
     font-family: "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei", sans-serif;
     font-size: 16px;
@@ -50,6 +52,7 @@
     min-height: 100dvh;
     margin: 0 auto;
     padding: 28px 20px 0;
+    background: var(--bg);
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -812,7 +815,7 @@
 }
 
 .deal-overlay {
-    background: var(--bg);
+    background: var(--outside);
 }
 
 .deal-mask {
