@@ -87,25 +87,7 @@
 			請連上網路再試一次。
 		</confirm-dialog>
 
-		<div v-if="roles.length > 0" class="deal-overlay">
-			<div class="deal-content">
-				<h1 class="deal-title center">全部身份</h1>
-				<div class="deal-note center">本場 PIN 碼 {{ game.pin }}・請避開其他玩家</div>
-				<!-- 每一格長得一樣，只用細底線分陣營，避免旁邊的人瞄到 -->
-				<div class="deal-role-list" :style="{gridTemplateRows: `repeat(${Math.ceil(roles.length / 2)}, auto)`}">
-					<div v-for="(roleID, index) in roles" :key="index" class="deal-role">
-						<b>{{ index + 1 }}</b>
-						<span class="deal-role-name"
-							><span :class="roleCard[roleID].position">{{ roleCard[roleID].text }}</span></span
-						>
-						<span class="deal-small">{{ campOf(roleID).short }}</span>
-					</div>
-				</div>
-				<div class="deal-actions">
-					<button type="button" class="deal-btn" @click="roles = []">關閉</button>
-				</div>
-			</div>
-		</div>
+		<host-roles v-if="roles.length > 0" :game="game" :roles="roles" @close="roles = []"></host-roles>
 	</div>
 </template>
 
@@ -113,8 +95,8 @@
 import pageMenu from "@/components/deal/pageMenu.vue";
 import confirmDialog from "@/components/deal/confirmDialog.vue";
 import dealFailed from "@/components/deal/dealFailed.vue";
-import {roleCard} from "@/assets/js/const.js";
-import {campOf, countCamps} from "@/assets/js/roles.js";
+import hostRoles from "@/components/deal/hostRoles.vue";
+import {countCamps} from "@/assets/js/roles.js";
 import {createRoom, createLocalGame, getSeats, releaseSeat, getAllRoles} from "@/assets/js/room.js";
 import {getHostGame, saveHostGame} from "@/assets/js/deal.js";
 
@@ -123,11 +105,10 @@ const REFRESH_MS = 5000;
 const IDLE_MS = 10 * 60 * 1000;
 
 export default {
-	components: {pageMenu, confirmDialog, dealFailed},
+	components: {pageMenu, confirmDialog, dealFailed, hostRoles},
 	data: function() {
 		var game = getHostGame();
 		return {
-			roleCard: roleCard,
 			game: game,
 			seats: this.emptySeats(game),
 			seatText: ["空位", "已入座", "已看牌"],
@@ -242,7 +223,6 @@ export default {
 				this.confirming = "offline";
 			}
 		},
-		campOf: campOf,
 		drawQrcode: function() {
 			$(this.$refs.qrcode)
 				.empty()
