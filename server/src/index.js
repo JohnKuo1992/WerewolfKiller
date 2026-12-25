@@ -89,6 +89,11 @@ function listWaiting(game, id) {
 	);
 }
 
+// 出局而且沒投這一輪的人
+function listDead(game, id) {
+	return game.seats.flatMap((seat, i) => (game.rounds[id].votes[i] === null && isOut(game, id, i + 1) ? [i + 1] : []));
+}
+
 // 大家都鎖定的那幾輪就公布，回傳有沒有改變。公布後不會收回，晚到的票還是能補上
 function settle(game) {
 	const ready = Object.entries(game.rounds).filter(
@@ -118,8 +123,8 @@ function showRounds(game, extra) {
 		closed: round.closed,
 		count: round.votes.filter((vote) => vote !== null).length,
 		waiting: listWaiting(game, id),
-		...(round.closed ? {votes: round.votes, out: round.out, sheriff: round.sheriff} : {}),
-		...extra(round),
+		...(round.closed ? {votes: round.votes, out: round.out, dead: listDead(game, id), sheriff: round.sheriff} : {}),
+		...extra(round, id),
 	}));
 	return {rounds, sheriff: game.sheriff};
 }
@@ -287,8 +292,9 @@ export class Game extends DurableObject {
 		}
 		return [
 			200,
-			showRounds(game, (item) => ({
+			showRounds(game, (item, id) => ({
 				votes: item.votes,
+				dead: listDead(game, id),
 				locked: item.votes.flatMap((vote, i) => (vote === null ? [] : [i + 1])),
 			})),
 		];

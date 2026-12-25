@@ -13,7 +13,7 @@
 					:aria-pressed="String(i == number)"
 					@click="number = i"
 				>
-					{{ i }}
+					{{ i }}<sheriff-star v-if="i == number" corner></sheriff-star>
 				</button>
 			</div>
 			<button type="button" class="deal-btn" :disabled="number == 0" @click="finish(number)">
@@ -27,8 +27,10 @@
 
 <script>
 import overlay from "@/assets/js/overlay.js";
+import sheriffStar from "@/components/deal/sheriffStar.vue";
 
 export default {
+	components: {sheriffStar},
 	mixins: [overlay],
 	props: {
 		playerNum: {type: Number, required: true},

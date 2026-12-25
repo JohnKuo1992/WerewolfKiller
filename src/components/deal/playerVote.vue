@@ -1,6 +1,6 @@
 <template>
 	<div class="deal-overlay">
-		<div class="deal-content vote">
+		<div class="deal-content vote" :class="{'with-memo': isMemoOpen}">
 			<top-bar title="投票" @back="close"></top-bar>
 			<template v-if="state">
 				<round-tabs :state="state" :round="round" :done="lockedRounds" done-text="你已經投過" @choose="choose"></round-tabs>
@@ -19,13 +19,14 @@
 						:key="i"
 						type="button"
 						:style="seatStyle(i)"
-						:class="{me: i == number, sheriff: i == state.sheriff}"
+						:class="{me: i == number}"
 						:aria-label="`${i} 號${nameOf(i) && `，${nameOf(i)}`}${i == number ? '，你' : ''}${i == state.sheriff ? '，警長' : ''}`"
 						:aria-pressed="String(i === target)"
 						:disabled="isFixed"
 						@click="target = i"
 					>
-						{{ i }}<span v-if="i != number && nameOf(i)" class="deal-seat-name" aria-hidden="true">{{ nameOf(i) }}</span>
+						{{ i }}<span v-if="i != number && nameOf(i)" class="deal-seat-name" aria-hidden="true">{{ nameOf(i) }}</span
+						><sheriff-star v-if="i == state.sheriff" corner></sheriff-star>
 					</button>
 				</div>
 				<div class="deal-vote-me" aria-hidden="true">你</div>
@@ -40,7 +41,7 @@
 						棄票
 					</button>
 					<div class="deal-legend">
-						<span v-if="state.sheriff"><i class="sheriff"></i>警長</span><span><i class="viewed"></i>你選的</span>
+						<span v-if="state.sheriff"><sheriff-star></sheriff-star>警長</span><span><i class="viewed"></i>你選的</span>
 					</div>
 				</template>
 				<!-- 鎖定後就能等結果；出局的人不投，大家都鎖定後也看得到 -->
@@ -50,6 +51,7 @@
 						:title="name + (isTie ? ' ' : '') + '結果'"
 						:round="current"
 						:sheriff="current.sheriff"
+						:number="number"
 					></vote-result>
 					<div v-else class="deal-open-result">
 						<button type="button" class="deal-btn" :disabled="!current.closed" @click="room.opened.push(round)">
@@ -64,22 +66,40 @@
 						</div>
 					</div>
 				</template>
-				<div v-if="mine !== null" class="deal-actions pair">
-					<button type="button" class="deal-btn dark strong" @click="isShowing = true">
-						{{ shown.indexOf(round) >= 0 ? "再亮一次號碼" : "亮出號碼" }}
+				<div class="deal-actions">
+					<button type="button" class="deal-memo-bar closed" aria-expanded="false" @click="isMemoOpen = true">
+						筆記區
+						<svg aria-hidden="true" width="18" height="12" viewBox="0 0 18 12">
+							<path d="M2 10l7 -7l7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
+						</svg>
 					</button>
-					<button v-if="next" type="button" class="deal-btn" :class="{'dark strong': !isOpened}" @click="choose(next)">
-						平票，再投一次
-					</button>
-				</div>
-				<div v-else class="deal-actions">
-					<button type="button" class="deal-btn" :disabled="target === null || isBusy" @click="asking = 'lock'">
+					<div v-if="mine !== null" class="deal-pair">
+						<button type="button" class="deal-btn dark strong" @click="isShowing = true">
+							{{ shown.indexOf(round) >= 0 ? "再亮一次號碼" : "亮出號碼" }}
+						</button>
+						<button v-if="next" type="button" class="deal-btn" :class="{'dark strong': !isOpened}" @click="choose(next)">
+							平票，再投一次
+						</button>
+					</div>
+					<button v-else type="button" class="deal-btn" :disabled="target === null || isBusy" @click="asking = 'lock'">
 						{{ isBusy ? "鎖定中…" : "鎖定" }}
 					</button>
 				</div>
 			</template>
 			<div v-else class="deal-note center" role="status">讀取中…</div>
 		</div>
+
+		<memo-sheet v-if="state && isMemoOpen" ref="memo" :code="code" @close="isMemoOpen = false">
+			<button
+				v-if="mine === null"
+				type="button"
+				class="deal-btn"
+				:disabled="target === null || isBusy"
+				@click="lockFromMemo"
+			>
+				{{ isBusy ? "鎖定中…" : "鎖定" }}
+			</button>
+		</memo-sheet>
 
 		<confirm-dialog
 			v-if="asking == 'lock'"
@@ -124,6 +144,8 @@
 <script>
 import overlay from "@/assets/js/overlay.js";
 import topBar from "@/components/deal/topBar.vue";
+import memoSheet from "@/components/deal/memoSheet.vue";
+import sheriffStar from "@/components/deal/sheriffStar.vue";
 import roundTabs from "@/components/deal/roundTabs.vue";
 import confirmDialog from "@/components/deal/confirmDialog.vue";
 import voteLocked from "@/components/deal/voteLocked.vue";
@@ -136,10 +158,12 @@ const REFRESH_MS = 4000;
 const IDLE_MS = 10 * 60 * 1000;
 
 export default {
-	components: {topBar, roundTabs, confirmDialog, voteLocked, voteShow, voteResult},
+	components: {topBar, memoSheet, sheriffStar, roundTabs, confirmDialog, voteLocked, voteShow, voteResult},
 	mixins: [overlay],
 	props: {
 		room: {type: Object, required: true},
+		// 哪一場，筆記用
+		code: {type: String, required: true},
 		pin: {type: String, required: true},
 		number: {type: Number, required: true},
 	},
@@ -161,6 +185,7 @@ export default {
 			// 亮過號碼的那幾輪
 			shown: [],
 			isPaused: false,
+			isMemoOpen: false,
 		};
 	},
 	computed: {
@@ -227,6 +252,11 @@ export default {
 				this.round = round;
 				this.target = this.mine;
 			}
+		},
+		// 先收起筆記區再確認，鎖定後才看得到結果
+		lockFromMemo: function() {
+			this.$refs.memo.close();
+			this.asking = "lock";
 		},
 		putAway: function() {
 			this.shown.push(this.round);

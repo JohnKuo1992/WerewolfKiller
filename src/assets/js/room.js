@@ -18,6 +18,8 @@ const NAME_KEY = "wkap.name";
 // 暱稱最多幾個字，跟伺服器一樣
 export const MAX_NAME = 6;
 const VOTES_KEY = "wkap.votes";
+const MEMOS_KEY = "wkap.memos";
+const VIEW_KEY = "wkap.resultView";
 const TIMEOUT = 8000;
 // 座位登記伺服器的網址，編譯時用 SEAT_SERVER 指定；沒指定就用同一個網站
 const SERVER = process.env.SEAT_SERVER || window.location.origin;
@@ -121,6 +123,50 @@ export function saveName(name) {
 		localStorage.setItem(NAME_KEY, name);
 	} catch (e) {
 		// 存不了就下次再填
+	}
+}
+
+// 投票結果上次看的是 image 圖像還是 text 文字
+let resultView = "";
+
+export function getResultView() {
+	try {
+		return resultView || localStorage.getItem(VIEW_KEY) || "";
+	} catch (e) {
+		return "";
+	}
+}
+
+export function saveResultView(view) {
+	resultView = view;
+	try {
+		localStorage.setItem(VIEW_KEY, view);
+	} catch (e) {
+		// 存不了就只在這次開著頁面時有效
+	}
+}
+
+// 筆記區只存在自己的手機，每一場一份，留最近十場：[{code, text}]
+let memos = null;
+
+export function getMemo(code) {
+	if (!memos) {
+		try {
+			memos = JSON.parse(localStorage.getItem(MEMOS_KEY)) || [];
+		} catch (e) {
+			memos = [];
+		}
+	}
+	return _.get(_.find(memos, {code: code}), "text", "");
+}
+
+export function saveMemo(code, text) {
+	getMemo(code);
+	memos = _.takeRight(_.reject(memos, {code: code}), 9).concat({code: code, text: text});
+	try {
+		localStorage.setItem(MEMOS_KEY, JSON.stringify(memos));
+	} catch (e) {
+		// 存不了就只在這次開著頁面時有效
 	}
 }
 

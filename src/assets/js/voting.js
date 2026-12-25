@@ -73,12 +73,8 @@ export function currentRound(state) {
 	return last ? `${Math.min(30, parseRound(last.id).day + 1)}-0` : "0-0";
 }
 
-export function closedRounds(state) {
-	return _.reverse(sortRounds(state.rounds.filter((round) => round.closed)));
-}
-
-// 投票結果，票多的在前面：[{target, voters}]；target 是 0 表示棄票、-1 表示沒投（全部鎖定後才列）
-export function tally(round) {
+// 投票結果，票多的在前面，同票時有 sheriff（警長）投的先：[{target, voters}]；target 是 0 表示棄票、-1 表示沒投（全部鎖定後才列）
+export function tally(round, sheriff) {
 	const voters = {};
 	round.votes.forEach((vote, index) => {
 		const number = index + 1;
@@ -91,6 +87,7 @@ export function tally(round) {
 	return _.sortBy(rows, [
 		(row) => (row.target > 0 ? 0 : 1 - row.target),
 		(row) => (row.target > 0 ? -row.voters.length : 0),
+		(row) => (row.target > 0 && row.voters.indexOf(sheriff) >= 0 ? 0 : 1),
 		"target",
 	]);
 }

@@ -23,9 +23,7 @@
 						{{ i
 						}}<svg v-if="isLocked(i)" aria-hidden="true" width="14" height="12" viewBox="0 0 14 12">
 							<path d="M1 6l4 4l8-9" fill="none" stroke="currentColor" stroke-width="2.6" /></svg
-						><span v-if="i == state.sheriff" class="deal-badge" aria-hidden="true">
-							<svg width="16" height="16" viewBox="0 0 24 24"><path :d="star" fill="currentColor" /></svg>
-						</span>
+						><sheriff-star v-if="i == state.sheriff" corner></sheriff-star>
 					</button>
 				</div>
 				<div class="deal-legend">
@@ -33,7 +31,7 @@
 				</div>
 				<div v-if="error" class="deal-warn" role="status">{{ error }}</div>
 				<div class="deal-sheriff-row">
-					<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path :d="star" /></svg>
+					<sheriff-star></sheriff-star>
 					<b v-if="state.sheriff"
 						>警長 <span>{{ state.sheriff }} 號</span></b
 					>
@@ -90,8 +88,9 @@ import topBar from "@/components/deal/topBar.vue";
 import roundTabs from "@/components/deal/roundTabs.vue";
 import voteResult from "@/components/deal/voteResult.vue";
 import confirmDialog from "@/components/deal/confirmDialog.vue";
+import sheriffStar from "@/components/deal/sheriffStar.vue";
 import sheriffPicker from "@/components/deal/sheriffPicker.vue";
-import {currentRound, findRound, parseRound, topOf, STAR} from "@/assets/js/voting.js";
+import {currentRound, findRound, parseRound, topOf} from "@/assets/js/voting.js";
 import {hostVotes} from "@/assets/js/room.js";
 
 const GONE = "這一場已經過期，請重新發牌";
@@ -100,7 +99,7 @@ const REFRESH_MS = 4000;
 const IDLE_MS = 10 * 60 * 1000;
 
 export default {
-	components: {topBar, roundTabs, voteResult, confirmDialog, sheriffPicker},
+	components: {topBar, roundTabs, voteResult, confirmDialog, sheriffStar, sheriffPicker},
 	mixins: [overlay],
 	props: {
 		game: {type: Object, required: true},
@@ -108,7 +107,6 @@ export default {
 	},
 	data: function() {
 		return {
-			star: STAR,
 			state: null,
 			round: "",
 			error: "",
