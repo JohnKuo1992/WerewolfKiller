@@ -9,8 +9,7 @@
 				<div>{{ $t("本場房號") }}</div>
 				<div class="deal-pin">{{ game.pin }}</div>
 				<div>{{ summary }}</div>
-				<!-- 這場怎麼玩，發牌時就決定了 -->
-				<b>{{ game.mode == "local" ? $t("現場玩家") : $t("線上會議玩家") }}</b>
+				<b v-if="game.mode != 'local'">{{ $t("線上會議玩家") }}</b>
 			</div>
 			<section v-if="game.hostKey" class="deal-seats">
 				<div class="deal-seats-head">
@@ -257,12 +256,14 @@ export default {
 			var canvas = this.$refs.qrcode;
 			// 每一格用整數大小，邊緣才清楚
 			var cell = Math.ceil(720 / size);
-			canvas.width = canvas.height = cell * size;
+			// 四周一定要留 4 格白邊，手機才容易掃到
+			var margin = cell * 4;
+			canvas.width = canvas.height = cell * size + margin * 2;
 			var context = canvas.getContext("2d");
 			_.times(size, (y) =>
 				_.times(size, (x) => {
 					if (qr.isDark(y, x)) {
-						context.fillRect(x * cell, y * cell, cell, cell);
+						context.fillRect(margin + x * cell, margin + y * cell, cell, cell);
 					}
 				})
 			);

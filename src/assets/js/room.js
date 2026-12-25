@@ -281,7 +281,7 @@ function serverRoom(code) {
 }
 
 // ---- 現場記票 ----
-// 只存在自己的手機。每一輪是 {votes: [每位玩家投給幾號，null 沒記到、0 棄票], isDone: 按過看結果}
+// 只存在自己的手機。每一輪是 {votes: [每位玩家投給幾號，null 沒記到、0 棄票]}
 const records = createStore("wkap.records");
 
 export function getRecords(code) {

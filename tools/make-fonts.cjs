@@ -28,7 +28,7 @@ function listFiles(folder) {
 }
 
 // 會用標題字型的行：標題、視窗的標題、角色和段落的名稱、第幾日
-const TITLE_LINE = /<h[12]|title|name: |'text': |警長|平票|第\{|棄票？|投給 \{n\} 號？|房號|試太多次了|現場玩家|線上會議玩家|出局/;
+const TITLE_LINE = /<h[12]|title|name: |'text': |警長|平票|第\{|棄票？|投給 \{n\} 號？|號投給誰？|房號|試太多次了|現場玩家|線上會議玩家|出局/;
 const lines = listFiles(SRC)
 	.filter((file) => !/lang\//.test(file))
 	.flatMap((file) => fs.readFileSync(file, "utf8").split("\n"))

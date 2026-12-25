@@ -64,6 +64,27 @@ export function ringStyle(i, me, total) {
 	};
 }
 
+// 每位被投的人一種顏色，前幾種差最多
+export const COLORS = ["#f4d77a", "#ff9a76", "#c9b8ff", "#9fd4ea", "#9fdf9a", "#ff9fce", "#d8b08c", "#e8e8e8"];
+
+/*
+ * 從 a 指向 b 的箭頭，回傳線和箭頭尖端的 path。
+ * from、to 是兩邊圓圈要讓開的距離，size 是箭頭 {length, width}。
+ * side 是往旁邊讓開多少：兩個人互投時，兩條線才不會疊在一起
+ */
+export function drawArrow(a, b, {from, to, side, size}) {
+	const distance = Math.hypot(b.x - a.x, b.y - a.y);
+	const ux = (b.x - a.x) / distance;
+	const uy = (b.y - a.y) / distance;
+	const at = (point, forward, right) =>
+		`${_.round(point.x + ux * forward - uy * right, 1)} ${_.round(point.y + uy * forward + ux * right, 1)}`;
+	const neck = -to - size.length;
+	return {
+		path: `M${at(a, from, side)}L${at(b, neck, side)}`,
+		head: `M${at(b, -to, side)}L${at(b, neck, side + size.width)}L${at(b, neck, side - size.width)}Z`,
+	};
+}
+
 // 上方可以選的每一天：至少到第三日，之後跟著進度往後加。
 // 每一天是一組代號；選到的那一天才列出平票。visited 是這支手機打開過的，current 是正在看的
 export function listDays(state, visited, current) {

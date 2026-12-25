@@ -67,12 +67,10 @@
 <script>
 import * as _ from "lodash-es";
 import {listText, t} from "@/assets/js/i18n.js";
-import {seatLabel, STAR} from "@/assets/js/voting.js";
+import {COLORS, drawArrow, seatLabel, STAR} from "@/assets/js/voting.js";
 
 const CENTER = {x: 175, y: 190};
 const RING = {x: 116, y: 136};
-// 每位被投的人一種顏色，前幾種差最多
-const COLORS = ["#f4d77a", "#ff9a76", "#c9b8ff", "#9fd4ea", "#9fdf9a", "#ff9fce", "#d8b08c", "#e8e8e8"];
 
 // 16px 的字大概多寬
 const widthOf = (char) => (/[\u2e80-\uffff]/.test(char) ? 16 : 9);
@@ -152,22 +150,16 @@ export default {
 			};
 		},
 		drawLine: function(from, to) {
-			var a = this.place(from, 0);
-			var b = this.place(to, 0);
-			var length = Math.hypot(b.x - a.x, b.y - a.y);
-			var ux = (b.x - a.x) / length;
-			var uy = (b.y - a.y) / length;
-			// 兩個人互投時，兩條線各讓開一點才不會疊在一起
-			var side = this.round.votes[to - 1] == from ? 5 : 0;
-			var at = (x, y, forward, right) =>
-				`${_.round(x + ux * forward - uy * right, 1)} ${_.round(y + uy * forward + ux * right, 1)}`;
-			var end = -this.radius(to) - 2;
 			return {
 				from: from,
 				isHot: this.isHot(from, to),
 				color: this.colors[to],
-				path: `M${at(a.x, a.y, this.radius(from) + 2, side)}L${at(b.x, b.y, end - 10, side)}`,
-				head: `M${at(b.x, b.y, end, side)}L${at(b.x, b.y, end - 10, side + 5.5)}L${at(b.x, b.y, end - 10, side - 5.5)}Z`,
+				...drawArrow(this.place(from, 0), this.place(to, 0), {
+					from: this.radius(from) + 2,
+					to: this.radius(to) + 2,
+					side: this.round.votes[to - 1] == from ? 5 : 0,
+					size: {length: 10, width: 5.5},
+				}),
 			};
 		},
 		drawNode: function(number, target) {
