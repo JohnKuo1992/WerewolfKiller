@@ -2060,9 +2060,39 @@ small {
     justify-content: center;
 }
 
+/* 號碼旁邊寫暱稱 */
+.deal-history .named tr > :first-child {
+    width: 82px;
+    padding-left: 2px;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.deal-history .named thead th {
+    font-size: 14px;
+}
+
+.deal-history .named small {
+    display: inline-block;
+    max-width: 48px;
+    margin-left: 2px;
+    white-space: normal;
+    word-break: break-all;
+    vertical-align: middle;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 15px;
+    color: var(--muted);
+}
+
 .deal-history .me th > span {
     background: var(--text);
     color: var(--panel);
+}
+
+.deal-history .named .me th > span {
+    background: none;
+    color: var(--text);
 }
 
 .deal-history .deal-star.corner {
@@ -2998,41 +3028,78 @@ small {
 }
 
 .deal-records {
-    padding: 4px 16px;
+    padding: 2px 14px;
     border-radius: 16px;
     background: var(--panel);
 }
 
-.deal-records > div {
+.deal-records > .deal-note {
     min-height: 48px;
     display: flex;
     align-items: center;
-    gap: 8px;
-}
-
-.deal-records > .deal-note {
     justify-content: center;
 }
 
-.deal-record b,
-.deal-record span {
+.deal-record {
+    padding: 9px 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    line-height: 24px;
+}
+
+.deal-record + .deal-record {
+    border-top: 1px solid #7d4a48;
+}
+
+.deal-record > div {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+}
+
+/* 號碼底下是暱稱 */
+.deal-record b {
+    min-width: 36px;
+    display: grid;
+    justify-items: center;
     font-size: 18px;
-    white-space: nowrap;
 }
 
-.deal-record span {
-    font-size: 16px;
-    color: var(--muted);
-}
-
-.deal-record i {
-    font-style: normal;
+.deal-record .target {
+    flex: none;
+    width: 52px;
+    font-size: 22px;
     color: var(--moon);
 }
 
-.deal-record strong {
-    flex: 1;
-    font-size: 16px;
+.deal-record .target.none {
+    font-size: 18px;
+    color: var(--text);
+}
+
+.deal-record small {
+    max-width: 100%;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 17px;
+    white-space: nowrap;
+    color: var(--muted);
+}
+
+.deal-record .target small {
+    max-width: 54px;
+    white-space: normal;
+    word-break: break-all;
+    text-align: center;
+}
+
+.deal-record span {
+    flex: none;
+    min-width: 34px;
+    white-space: nowrap;
+    color: var(--muted);
 }
 
 .deal-opened {

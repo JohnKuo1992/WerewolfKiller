@@ -33,12 +33,12 @@
 					type="button"
 					:style="seatStyle(i)"
 					:class="{voted: votes[i - 1] !== null, up: isUpper(i)}"
-					:aria-label="seatLabel(i, [i == number ? $t('你') : names[i - 1], voteText(i)])"
+					:aria-label="seatLabel(i, [nameOf(i), voteText(i)])"
 					:aria-pressed="String(i === voter)"
 					@click="tap(i)"
 				>
 					{{ i }}<span aria-hidden="true">{{
-						(i !== voter && votes[i - 1] === 0 && $t("棄票")) || (i == number ? $t("你") : names[i - 1])
+						i !== voter && votes[i - 1] === 0 ? $t("棄票") : nameOf(i)
 					}}</span>
 				</button>
 			</div>
@@ -48,19 +48,24 @@
 					{{ $t("清除這一票") }}
 				</button>
 				<button v-else type="button" class="deal-btn dark strong" :disabled="voter > 0 || isEmpty || !next" @click="choose(next)">
-					{{ $t("平票，再記一次") }}
+					{{ $t("平票，加開一欄") }}
 				</button>
 			</div>
 			<div class="deal-records">
 				<div v-if="isEmpty" class="deal-note center">{{ $t("記下的票會出現在這裡") }}</div>
 				<div v-for="row in rows" :key="row.target" class="deal-record">
-					<b v-if="row.target > 0"><i>{{ row.target }}</i>{{ $t(" 號#號碼後面") }}</b>
-					<b v-else>{{ $t("棄票") }}</b>
+					<b v-if="row.target > 0" class="target">{{ row.target }}<small>{{ nameOf(row.target) }}</small></b>
+					<b v-else class="target none">{{ $t("棄票") }}</b>
 					<span>{{ $t("{n} 票", {n: row.voters.length}) }}</span>
-					<strong>{{ listText(row.voters) }}</strong>
+					<div>
+						<b v-for="i in row.voters" :key="i">{{ i }}<small>{{ nameOf(i) }}</small></b>
+					</div>
 				</div>
 			</div>
-			<div v-if="isFull && voter == 0" class="deal-note center">{{ $t("只存在你的手機，其他人看不到") }}</div>
+			<template v-if="hasVotes">
+				<vote-history :state="history" :opened="opened" :player-num="playerNum" :number="number" :names="names"></vote-history>
+				<div class="deal-note center">{{ $t("只存在你的手機，其他人看不到") }}</div>
+			</template>
 
 			<div class="deal-actions">
 				<button type="button" class="deal-memo-bar closed" aria-expanded="false" @click="isMemoOpen = true">
@@ -77,12 +82,13 @@
 
 <script>
 import * as _ from "lodash-es";
-import {listText, t} from "@/assets/js/i18n.js";
+import {t} from "@/assets/js/i18n.js";
 import overlay from "@/assets/js/overlay.js";
 import topBar from "@/components/deal/topBar.vue";
 import memoSheet from "@/components/deal/memoSheet.vue";
 import roundTabs from "@/components/deal/roundTabs.vue";
-import {COLORS, drawArrow, lastRound, nextTry, seatLabel, tally} from "@/assets/js/voting.js";
+import voteHistory from "@/components/deal/voteHistory.vue";
+import {COLORS, drawArrow, lastRound, nextTry, parseRound, seatLabel, tally} from "@/assets/js/voting.js";
 import {getRecords, saveRecords} from "@/assets/js/room.js";
 
 const SIZE = {width: 350, height: 356};
@@ -92,7 +98,7 @@ const RING = {x: 130, y: 140};
 const targetsOf = (votes) => _.sortBy(_.uniq(votes.filter((vote) => vote > 0)));
 
 export default {
-	components: {topBar, memoSheet, roundTabs},
+	components: {topBar, memoSheet, roundTabs, voteHistory},
 	mixins: [overlay],
 	emits: ["fail"],
 	props: {
@@ -125,6 +131,20 @@ export default {
 		},
 		rounds: function() {
 			return _.map(this.records, (record, id) => ({id: id, count: _.reject(record.votes, _.isNull).length}));
+		},
+		hasVotes: function() {
+			return _.some(this.rounds, "count");
+		},
+		// 投票歷程：警長有記票才出現，平票一加開就出現
+		history: function() {
+			var rounds = this.rounds.map((round) => ({...round, votes: this.records[round.id].votes}));
+			if (parseRound(this.round).times > 0) {
+				rounds = _.reject(rounds, {id: this.round}).concat({id: this.round, count: 1, votes: this.votes});
+			}
+			return {rounds: rounds, sheriff: 0};
+		},
+		opened: function() {
+			return _.map(this.history.rounds, "id");
 		},
 		// 每個人投給誰：null 還沒記、0 棄票
 		votes: function() {
@@ -174,7 +194,9 @@ export default {
 	},
 	methods: {
 		seatLabel: seatLabel,
-		listText: listText,
+		nameOf: function(i) {
+			return i == this.number ? t("你") : this.names[i - 1];
+		},
 		place: function(i) {
 			var angle = ((i - this.number) / this.playerNum) * 2 * Math.PI;
 			return {x: SIZE.width / 2 - Math.sin(angle) * RING.x, y: SIZE.height / 2 + Math.cos(angle) * RING.y};
