@@ -116,7 +116,7 @@ import dealFailed from "@/components/deal/dealFailed.vue";
 import hostRoles from "@/components/deal/hostRoles.vue";
 import hostVote from "@/components/deal/hostVote.vue";
 import {countCamps} from "@/assets/js/roles.js";
-import {createRoom, createLocalGame, getSeats, releaseSeat, getAllRoles} from "@/assets/js/room.js";
+import {createRoom, createLocalGame, getSeats, releaseSeat, getAllRoles, hostVotes} from "@/assets/js/room.js";
 import {getHostGame, saveHostGame} from "@/assets/js/deal.js";
 
 const REFRESH_MS = 5000;
@@ -295,6 +295,10 @@ export default {
 			}
 			this.$set(this.game, "deaths", deaths);
 			saveHostGame(this.game);
+			if (this.game.hostKey) {
+				// 投票不用等出局的人；沒送到的話，打開投票頁時會再送一次
+				hostVotes(this.game, "ballots").catch(() => {});
+			}
 		},
 		share: function() {
 			// 分享的文字不放 PIN 碼，否則點到舊訊息就會進到上一場

@@ -11,8 +11,8 @@
 				<button type="button" class="deal-link" @click="start">再試一次</button>
 			</div>
 			<template v-if="state">
-				<div v-if="isCounting" class="deal-note" role="status">有一輪正在投票，主持人公布後會出現在這裡。</div>
-				<div v-else-if="rounds.length == 0" class="deal-note">還沒有紀錄。主持人公布投票結果後，會自動出現在這裡。</div>
+				<div v-if="isCounting" class="deal-note" role="status">有一輪還有人沒鎖定，全部鎖定後會出現在這裡。</div>
+				<div v-else-if="rounds.length == 0" class="deal-note">還沒有紀錄。大家投票都鎖定後，會自動出現在這裡。</div>
 				<vote-result
 					v-for="round in rounds"
 					:key="round.id"
@@ -69,7 +69,7 @@ export default {
 			this.startedAt = Date.now();
 			this.load();
 		},
-		// 打開時讀一次；正在投票時才持續更新，等主持人公布
+		// 打開時讀一次；正在投票時才持續更新，等大家都鎖定
 		load: async function() {
 			clearTimeout(this.timer);
 			if (document.hidden) {

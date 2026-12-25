@@ -1,23 +1,26 @@
 <template>
 	<div ref="tabs" class="deal-rounds">
-		<button
-			v-for="id in rounds"
-			:key="id"
-			type="button"
-			:aria-pressed="String(id == round)"
-			:aria-label="roundName(id) + (done.indexOf(id) >= 0 ? '，' + doneText : '')"
-			@click="$emit('choose', id)"
-		>
-			{{ roundName(id) }}
-			<svg v-if="done.indexOf(id) >= 0" aria-hidden="true" width="14" height="12" viewBox="0 0 14 12">
-				<path d="M1 6l4 4l8-9" fill="none" stroke="currentColor" stroke-width="2.6" />
-			</svg>
-		</button>
+		<!-- 一天一組，平票接在同一天後面 -->
+		<div v-for="day in days" :key="day[0]" class="deal-round-day" :class="{grouped: day.length > 1}">
+			<button
+				v-for="(id, times) in day"
+				:key="id"
+				type="button"
+				:aria-pressed="String(id == round)"
+				:aria-label="roundName(id) + (done.indexOf(id) >= 0 ? '，' + doneText : '')"
+				@click="$emit('choose', id)"
+			>
+				{{ times > 0 ? tieName(id) : roundName(id) }}
+				<svg v-if="done.indexOf(id) >= 0" aria-hidden="true" width="14" height="12" viewBox="0 0 14 12">
+					<path d="M1 6l4 4l8-9" fill="none" stroke="currentColor" stroke-width="2.6" />
+				</svg>
+			</button>
+		</div>
 	</div>
 </template>
 
 <script>
-import {listRounds, roundName} from "@/assets/js/voting.js";
+import {listDays, roundName, tieName} from "@/assets/js/voting.js";
 
 export default {
 	props: {
@@ -28,8 +31,8 @@ export default {
 		doneText: {type: String, required: true},
 	},
 	computed: {
-		rounds: function() {
-			return listRounds(this.state);
+		days: function() {
+			return listDays(this.state, this.round);
 		},
 	},
 	watch: {
@@ -40,13 +43,14 @@ export default {
 	},
 	methods: {
 		roundName: roundName,
+		tieName: tieName,
 		// 天數多的時候要左右滑，把目前這一輪滑到中間
 		showCurrent: function() {
 			this.$nextTick(() => {
 				var tabs = this.$refs.tabs;
-				var tab = tabs.children[this.rounds.indexOf(this.round)];
+				var tab = tabs.querySelector("[aria-pressed=true]");
 				if (tab) {
-					tabs.scrollLeft = tab.offsetLeft - (tabs.clientWidth - tab.offsetWidth) / 2;
+					tabs.scrollLeft = tab.offsetLeft - tabs.offsetLeft - (tabs.clientWidth - tab.offsetWidth) / 2;
 				}
 			});
 		},

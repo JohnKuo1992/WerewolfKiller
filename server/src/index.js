@@ -4,8 +4,9 @@ import {DurableObject} from "cloudflare:workers";
  * 座位登記：牌存在這裡，連結裡只有房間代號。
  * 每支手機有自己的 token，一個號碼只能登記給一個 token，而且只拿得到自己那一張牌。
  *
- * 投票：一輪的代號是「第幾天-第幾次重投」，第 0 天是選警長，例如 0-0 警長、1-0 第一日、1-1 第一日重投。
- * 鎖定後不能改；主持人公布以前，誰都看不到別人投給誰。
+ * 投票：一輪的代號是「第幾天-第幾次平票」，第 0 天是選警長，例如 0-0 警長、1-0 第一日、1-1 第一日平票。
+ * 這裡只負責記錄，不管現場的規則：每一輪都能投、每個號碼都能選，誰先投就開那一輪。
+ * 鎖定後不能改，除非主持人解鎖。全部鎖定以前，只有主持人看得到誰投給誰。
  */
 
 const ROLES = ["WK", "WW", "GR", "WB", "WF", "SE", "WC", "HT", "GD", "KT", "MG", "VL"];
@@ -17,8 +18,8 @@ const MAX_NAME = 6; // 暱稱最多幾個字
 const ID_CHARS = "abcdefghijkmnpqrstuvwxyz23456789";
 const ID_PATTERN = /^[a-z0-9]{9}[6-9a-f]$/;
 const TOKEN_PATTERN = /^[0-9a-f]{32}$/;
-const ROUND_PATTERN = /^([0-9]|[12][0-9]|30)-[0-9]$/;
-const HOST_ACTIONS = ["host", "roles", "release", "ballots", "publish", "unlock", "revote", "sheriff"];
+const ROUND_PATTERN = /^([0-9]|[12][0-9]|30)-([0-9]|[1-9][0-9])$/;
+const HOST_ACTIONS = ["host", "roles", "release", "ballots", "unlock", "sheriff"];
 
 function json(data, status = 200) {
 	return Response.json(data, {status, headers: {"cache-control": "no-store"}});
@@ -75,12 +76,48 @@ function addRound(game, id) {
 	return (game.rounds[id] = {votes: game.seats.map(() => null), closed: false, out: [], sheriff: 0});
 }
 
-// 給玩家或主持人看的投票狀況；沒公布的只說有幾個人鎖定，extra 補上各自能看的部分
+// 投這一輪時已經出局；選警長時還沒公布第一晚誰出局，所以大家都能投
+function isOut(game, id, number) {
+	const day = parseInt(id, 10);
+	return day > 0 && game.out[number] <= day;
+}
+
+// 還在等誰鎖定；沒人坐的號碼和出局的人不用等
+function listWaiting(game, id) {
+	return game.seats.flatMap((seat, i) =>
+		seat && game.rounds[id].votes[i] === null && !isOut(game, id, i + 1) ? [i + 1] : []
+	);
+}
+
+// 大家都鎖定的那幾輪就公布，回傳有沒有改變。公布後不會收回，晚到的票還是能補上
+function settle(game) {
+	const ready = Object.entries(game.rounds).filter(
+		([id, round]) => !round.closed && round.votes.some((vote) => vote !== null) && listWaiting(game, id).length === 0
+	);
+	ready.forEach(([id, round]) => {
+		round.closed = true;
+		// 記住當時的警長，之後移交警徽也不會改到舊紀錄
+		round.sheriff = game.sheriff;
+		// 這些人不用算進「沒投」
+		round.out = game.seats.flatMap((seat, i) => (!seat || isOut(game, id, i + 1) ? [i + 1] : []));
+	});
+	return ready.length > 0;
+}
+
+// 主持人記錄的出局：{號碼: 第幾天}
+function cleanOut(game, out) {
+	return Object.fromEntries(
+		Object.entries(out).filter(([number, day]) => isSeatNumber(game, Number(number)) && Number.isInteger(day) && day > 0)
+	);
+}
+
+// 給玩家或主持人看的投票狀況；還沒公布的只說誰還沒鎖定，extra 補上各自能看的部分
 function showRounds(game, extra) {
 	const rounds = Object.entries(game.rounds).map(([id, round]) => ({
 		id,
 		closed: round.closed,
 		count: round.votes.filter((vote) => vote !== null).length,
+		waiting: listWaiting(game, id),
 		...(round.closed ? {votes: round.votes, out: round.out, sheriff: round.sheriff} : {}),
 		...extra(round),
 	}));
@@ -127,6 +164,7 @@ export class Game extends DurableObject {
 		}
 		game.rounds = game.rounds || {};
 		game.sheriff = game.sheriff || 0;
+		game.out = game.out || {};
 		if (HOST_ACTIONS.includes(action)) {
 			return this.handleHost(game, action, body);
 		}
@@ -211,49 +249,30 @@ export class Game extends DurableObject {
 		}
 		let round = getRound(game, id);
 		if (!round) {
-			// 重投要主持人先開
-			if (!id.endsWith("-0")) {
-				return [400, {error: "bad"}];
-			}
 			round = addRound(game, id);
 		}
 		// 網路不穩時會重送同一票，當作成功
 		if (round.votes[mine] === target) {
 			return;
 		}
-		if (round.closed) {
-			return [409, {error: "closed"}];
-		}
 		if (round.votes[mine] !== null) {
 			return [409, {error: "voted"}];
 		}
 		round.votes[mine] = target;
+		settle(game);
 		await this.ctx.storage.put("game", game);
 	}
 
 	async handleHostVotes(game, action, body) {
 		const round = getRound(game, body.round);
-		if (action === "publish") {
-			if (!ROUND_PATTERN.test(body.round) || !round) {
-				return [400, {error: "bad"}];
-			}
-			if (!round.closed) {
-				round.closed = true;
-				// 記住當時的警長，之後移交警徽也不會改到舊紀錄
-				round.sheriff = game.sheriff;
-				// 已經出局的人不用算進「沒投」
-				round.out = Array.isArray(body.out) ? game.seats.map((s, i) => i + 1).filter((n) => body.out.includes(n)) : [];
-			}
+		let isChanged = action !== "ballots";
+		if (body.out && typeof body.out === "object") {
+			const out = cleanOut(game, body.out);
+			isChanged = isChanged || JSON.stringify(out) !== JSON.stringify(game.out);
+			game.out = out;
 		}
-		if (action === "unlock" && round && !round.closed && isSeatNumber(game, body.number)) {
+		if (action === "unlock" && round && isSeatNumber(game, body.number)) {
 			round.votes[body.number - 1] = null;
-		}
-		if (action === "revote" && round && round.closed) {
-			const [day, times] = body.round.split("-");
-			const next = `${day}-${Number(times) + 1}`;
-			if (ROUND_PATTERN.test(next) && !getRound(game, next)) {
-				addRound(game, next);
-			}
 		}
 		if (action === "sheriff" && (body.number === 0 || isSeatNumber(game, body.number))) {
 			game.sheriff = body.number;
@@ -263,12 +282,15 @@ export class Game extends DurableObject {
 				closed.forEach(([, item]) => (item.sheriff = body.number));
 			}
 		}
-		if (action !== "ballots") {
+		if (settle(game) || isChanged) {
 			await this.ctx.storage.put("game", game);
 		}
 		return [
 			200,
-			showRounds(game, (item) => ({locked: item.votes.flatMap((vote, i) => (vote === null ? [] : [i + 1]))})),
+			showRounds(game, (item) => ({
+				votes: item.votes,
+				locked: item.votes.flatMap((vote, i) => (vote === null ? [] : [i + 1])),
+			})),
 		];
 	}
 

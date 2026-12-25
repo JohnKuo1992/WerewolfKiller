@@ -1,6 +1,5 @@
 import _ from "lodash";
 import {roleCard} from "@/assets/js/const.js";
-import {nextTry} from "@/assets/js/voting.js";
 import {countPlayers, dealGame, openGame, getViewed, saveViewed} from "@/assets/js/deal.js";
 
 /*
@@ -10,7 +9,7 @@ import {countPlayers, dealGame, openGame, getViewed, saveViewed} from "@/assets/
  *
  * 失敗時丟出的 Error，message 是：
  * offline 連不上、pin PIN 碼不符、taken 有人坐了、seat 座位被釋放、gone 過期、limit 試太多次、locked 看過牌不能換
- * 投票還有：voted 已經鎖定過、closed 主持人已經公布
+ * 投票還有：voted 已經鎖定過
  */
 
 const ROOM_CODE = /^[a-z0-9]{9}[6-9a-f]$/;
@@ -100,9 +99,10 @@ export async function getAllRoles(game) {
 	return {roles: data.roles.map(roleByCode), names: data.names};
 }
 
-// 投票：action 是 ballots 看誰鎖定了、publish 公布、unlock 解鎖、revote 重投、sheriff 設警長
+// 投票：action 是 ballots 看目前的票、unlock 解鎖、sheriff 設警長。
+// 每次都帶上誰出局、在第幾天，伺服器才知道不用等他們鎖定
 export function hostVotes(game, action, data) {
-	return call(game.code + "/" + action, Object.assign({hostKey: game.hostKey}, data));
+	return call(game.code + "/" + action, Object.assign({hostKey: game.hostKey, out: _.mapValues(game.deaths, "day")}, data));
 }
 
 // ---- 玩家 ----
@@ -128,8 +128,10 @@ function serverRoom(code) {
 	const send = (action, pin, number, more) =>
 		call(code + "/" + action, Object.assign({pin: pin, number: number, token: getToken()}, more));
 	return {
-		// 有連線才有暱稱；主持人公布後，也看得到大家投給誰
+		// 有連線才有暱稱；大家都鎖定後，也看得到誰投給誰
 		hasRecords: true,
+		// 按過「展開投票結果」的那幾輪
+		opened: [],
 		votes: (pin, number) => send("votes", pin, number),
 		vote: (pin, number, round, target) => send("vote", pin, number, {round: round, target: target}),
 		playerNum: parseInt(code.slice(-1), 16),
@@ -171,13 +173,6 @@ function saveLocalVote(code, round, target) {
 function localVotes(code) {
 	const votes = _.get(_.find(loadLocalBallots(), {code: code}), "votes", {});
 	const rounds = _.map(votes, (target, id) => ({id: id, closed: false, count: 1, mine: target}));
-	// 沒有主持人開重投，所以投過的都可以再重投一次
-	_.keys(votes).forEach((id) => {
-		const next = nextTry(id);
-		if (next && !_.has(votes, next)) {
-			rounds.push({id: next, closed: false, count: 0, mine: null});
-		}
-	});
 	return {rounds: rounds, sheriff: 0, names: []};
 }
 
@@ -191,6 +186,7 @@ function localRoom(code) {
 	};
 	return {
 		hasRecords: false,
+		opened: [],
 		votes: async () => localVotes(code),
 		vote: async (pin, number, round, target) => {
 			saveLocalVote(code, round, target);

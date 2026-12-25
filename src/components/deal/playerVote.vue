@@ -29,22 +29,51 @@
 					</button>
 				</div>
 				<div class="deal-vote-me" aria-hidden="true">你</div>
-				<button
-					type="button"
-					class="deal-abstain"
-					:aria-pressed="String(target === 0)"
-					:disabled="isFixed"
-					@click="target = 0"
-				>
-					棄票
-				</button>
-				<div class="deal-legend">
-					<span v-if="state.sheriff"><i class="sheriff"></i>警長</span><span><i class="viewed"></i>你選的</span>
+				<template v-if="mine === null">
+					<button
+						type="button"
+						class="deal-abstain"
+						:aria-pressed="String(target === 0)"
+						:disabled="isFixed"
+						@click="target = 0"
+					>
+						棄票
+					</button>
+					<div class="deal-legend">
+						<span v-if="state.sheriff"><i class="sheriff"></i>警長</span><span><i class="viewed"></i>你選的</span>
+					</div>
+				</template>
+				<!-- 鎖定後就能等結果；出局的人不投，大家都鎖定後也看得到 -->
+				<template v-if="room.hasRecords && (mine !== null || current.closed)">
+					<vote-result
+						v-if="isOpened"
+						:title="name + (isTie ? ' ' : '') + '結果'"
+						:round="current"
+						:sheriff="current.sheriff"
+					></vote-result>
+					<div v-else class="deal-open-result">
+						<button type="button" class="deal-btn" :disabled="!current.closed" @click="room.opened.push(round)">
+							展開投票結果
+							<svg aria-hidden="true" width="18" height="12" viewBox="0 0 18 12">
+								<path d="M2 2l7 7l7 -7" fill="none" stroke="currentColor" stroke-width="2.6" />
+							</svg>
+						</button>
+						<div role="status">
+							{{ current.waiting.length > 0 ? `還沒鎖定：${current.waiting.join("、")} 號` : "大家都鎖定了" }}
+							<button v-if="isPaused" type="button" class="deal-link" @click="start">繼續更新</button>
+						</div>
+					</div>
+				</template>
+				<div v-if="mine !== null" class="deal-actions pair">
+					<button type="button" class="deal-btn dark strong" @click="isShowing = true">
+						{{ shown.indexOf(round) >= 0 ? "再亮一次號碼" : "亮出號碼" }}
+					</button>
+					<button v-if="next" type="button" class="deal-btn" :class="{'dark strong': !isOpened}" @click="choose(next)">
+						平票，再投一次
+					</button>
 				</div>
-				<div class="deal-actions">
-					<button v-if="mine !== null" type="button" class="deal-btn" @click="isWaiting = true">已鎖定，去亮號碼</button>
-					<div v-else-if="current.closed" class="deal-note center">主持人已經公布這一輪，你沒有投</div>
-					<button v-else type="button" class="deal-btn" :disabled="target === null || isBusy" @click="asking = 'lock'">
+				<div v-else class="deal-actions">
+					<button type="button" class="deal-btn" :disabled="target === null || isBusy" @click="asking = 'lock'">
 						{{ isBusy ? "鎖定中…" : "鎖定" }}
 					</button>
 				</div>
@@ -72,10 +101,23 @@
 		>
 			{{ again == lock ? "這一票還沒鎖定，請連上網路再試一次。" : "請連上網路再試一次。" }}
 		</confirm-dialog>
-		<confirm-dialog v-if="asking == 'closed'" title="來不及了" ok-text="知道了" @ok="asking = ''">
-			主持人已經公布「{{ name }}」的結果。
-		</confirm-dialog>
-		<vote-locked v-if="isWaiting" :name="name" :number="number" :target="mine" @close="stopWaiting"></vote-locked>
+		<vote-locked
+			v-if="isWaiting"
+			ref="waiting"
+			:name="name"
+			:number="number"
+			:target="target"
+			@shown="shown.push(round)"
+			@close="isWaiting = false"
+		></vote-locked>
+		<vote-show
+			v-if="isShowing"
+			ref="show"
+			:number="number"
+			:target="target"
+			@done="putAway"
+			@close="isShowing = false"
+		></vote-show>
 	</div>
 </template>
 
@@ -85,10 +127,16 @@ import topBar from "@/components/deal/topBar.vue";
 import roundTabs from "@/components/deal/roundTabs.vue";
 import confirmDialog from "@/components/deal/confirmDialog.vue";
 import voteLocked from "@/components/deal/voteLocked.vue";
-import {currentRound, findRound, roundName} from "@/assets/js/voting.js";
+import voteShow from "@/components/deal/voteShow.vue";
+import voteResult from "@/components/deal/voteResult.vue";
+import {currentRound, findRound, nextTry, parseRound, roundName} from "@/assets/js/voting.js";
+
+const REFRESH_MS = 4000;
+// 這麼久都沒有變化就先停
+const IDLE_MS = 10 * 60 * 1000;
 
 export default {
-	components: {topBar, roundTabs, confirmDialog, voteLocked},
+	components: {topBar, roundTabs, confirmDialog, voteLocked, voteShow, voteResult},
 	mixins: [overlay],
 	props: {
 		room: {type: Object, required: true},
@@ -102,11 +150,17 @@ export default {
 			round: "",
 			// null 還沒選、0 棄票
 			target: null,
-			// 跳出哪個視窗：lock、offline、closed
+			// 跳出哪個視窗：lock、offline
 			asking: "",
 			again: null,
 			isBusy: false,
+			// 等主持人喊 3、2、1 的畫面
 			isWaiting: false,
+			// 從投票頁再亮一次號碼
+			isShowing: false,
+			// 亮過號碼的那幾輪
+			shown: [],
+			isPaused: false,
 		};
 	},
 	computed: {
@@ -121,7 +175,17 @@ export default {
 			return this.current.mine;
 		},
 		isFixed: function() {
-			return this.mine !== null || this.current.closed || this.isBusy;
+			return this.mine !== null || this.isBusy;
+		},
+		isTie: function() {
+			return parseRound(this.round).times > 0;
+		},
+		// 展開後就一直開著
+		isOpened: function() {
+			return this.current.closed && this.room.opened.indexOf(this.round) >= 0;
+		},
+		next: function() {
+			return nextTry(this.round);
 		},
 		hasNames: function() {
 			return _.some(this.state.names);
@@ -138,11 +202,13 @@ export default {
 		},
 	},
 	created: function() {
-		this.load();
-		document.addEventListener("visibilitychange", this.loadWhenShown);
+		this.start();
+		document.addEventListener("visibilitychange", this.start);
 	},
 	beforeDestroy: function() {
-		document.removeEventListener("visibilitychange", this.loadWhenShown);
+		this.isLeft = true;
+		clearTimeout(this.timer);
+		document.removeEventListener("visibilitychange", this.start);
 	},
 	methods: {
 		// 沒填暱稱就是空字串
@@ -162,37 +228,71 @@ export default {
 				this.target = this.mine;
 			}
 		},
-		loadWhenShown: function() {
-			if (!document.hidden && this.state && !this.isBusy) {
-				this.load();
-			}
+		putAway: function() {
+			this.shown.push(this.round);
+			this.$refs.show.close();
 		},
-		// 順便更新，主持人幫忙解鎖後就能重選
-		stopWaiting: function() {
-			this.isWaiting = false;
+		start: function() {
+			this.isPaused = false;
+			this.lastChange = Date.now();
 			this.load();
 		},
+		// 開著的時候持續更新，大家都鎖定後結果會自己出現
+		planNext: function() {
+			clearTimeout(this.timer);
+			if (this.isLeft || !this.state || !this.room.hasRecords) {
+				return;
+			}
+			if (Date.now() - this.lastChange > IDLE_MS) {
+				this.isPaused = true;
+				return;
+			}
+			this.timer = setTimeout(this.load, REFRESH_MS);
+		},
+		setState: function(state) {
+			if (!_.isEqual(state, this.state)) {
+				this.lastChange = Date.now();
+			}
+			this.state = state;
+		},
 		load: async function() {
+			clearTimeout(this.timer);
+			if (document.hidden || this.isBusy) {
+				return;
+			}
+			var order = (this.order = (this.order || 0) + 1);
 			try {
 				var state = await this.room.votes(this.pin, this.number);
+				// 等的時候剛好鎖定，或又重新讀了一次，就不用這份舊的
+				if (order != this.order || this.isLeft) {
+					return;
+				}
 				var isFirst = !this.state;
-				this.state = state;
+				this.setState(state);
 				if (isFirst) {
 					this.choose(currentRound(state));
-					// 鎖定後離開再回來，直接回到等主持人的畫面
-					this.isWaiting = this.mine !== null;
+					// 還沒全部鎖定就離開再回來，直接回到等主持人的畫面
+					this.isWaiting = this.mine !== null && !this.current.closed;
 				} else if (this.mine !== null) {
-					// 自己的票以鎖定的為準；解鎖後就能重選
+					// 自己的票以鎖定的為準
 					this.target = this.mine;
 				} else {
-					this.isWaiting = false;
+					// 主持人幫忙解鎖了，回到投票頁重選
+					var top = this.$refs.waiting || this.$refs.show;
+					if (top) {
+						top.close();
+					}
 				}
 			} catch (e) {
-				// 已經有畫面就先用舊的，鎖定時伺服器還會再檢查
+				if (order != this.order || this.isLeft) {
+					return;
+				}
+				// 已經有畫面就先用舊的，等一下會再更新
 				if (!this.state || e.message != "offline") {
 					this.fail(e, this.load);
 				}
 			}
+			this.planNext();
 		},
 		lock: async function() {
 			if (this.isBusy) {
@@ -200,18 +300,19 @@ export default {
 			}
 			this.asking = "";
 			this.isBusy = true;
+			this.order++;
 			try {
-				this.state = await this.room.vote(this.pin, this.number, this.round, this.target);
+				this.setState(await this.room.vote(this.pin, this.number, this.round, this.target));
 				this.isWaiting = true;
-			} catch (e) {
-				this.fail(e, this.lock);
-			} finally {
 				this.isBusy = false;
+			} catch (e) {
+				this.isBusy = false;
+				this.fail(e, this.lock);
 			}
+			this.planNext();
 		},
 		fail: function(error, again) {
-			if (error.message == "voted" || error.message == "closed") {
-				this.asking = error.message == "closed" ? "closed" : "";
+			if (error.message == "voted") {
 				this.load();
 			} else if (error.message == "offline") {
 				this.again = again;

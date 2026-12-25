@@ -12,7 +12,7 @@
 				<button type="button" class="deal-btn show" @click="isShowing = true">亮出號碼</button>
 			</div>
 		</div>
-		<vote-show v-if="isShowing" :number="number" :target="target" @done="close" @close="isShowing = false"></vote-show>
+		<vote-show v-if="isShowing" :number="number" :target="target" @done="finish" @close="isShowing = false"></vote-show>
 	</div>
 </template>
 
@@ -31,6 +31,12 @@ export default {
 	},
 	data: function() {
 		return {isShowing: false};
+	},
+	methods: {
+		finish: function() {
+			this.$emit("shown");
+			this.close();
+		},
 	},
 };
 </script>

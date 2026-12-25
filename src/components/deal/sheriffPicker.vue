@@ -3,8 +3,7 @@
 		<div class="deal-dialog" role="dialog" aria-modal="true" aria-label="選警長">
 			<h2>{{ isNew ? "誰當選警長？" : "現在誰是警長？" }}</h2>
 			<div v-if="isNew && suggested > 0">先幫你選了票數最高的</div>
-			<div v-else-if="isNew">票數一樣高，請自己選</div>
-			<div v-else>警徽移交時，選新的警長</div>
+			<div v-else-if="!isNew">警徽移交時，選新的警長</div>
 			<div class="deal-sheriff-grid">
 				<button
 					v-for="i in playerNum"
@@ -20,8 +19,8 @@
 			<button type="button" class="deal-btn" :disabled="number == 0" @click="finish(number)">
 				{{ number > 0 ? `${number} 號當警長` : "請選號碼" }}
 			</button>
-			<button type="button" class="deal-btn dark" @click="finish(0)">沒有警長</button>
-			<button v-if="!isNew" type="button" class="deal-btn dark" @click="close">取消</button>
+			<button v-if="!isNew" type="button" class="deal-btn dark" @click="finish(0)">沒有警長</button>
+			<button type="button" class="deal-btn dark" @click="close">取消</button>
 		</div>
 	</div>
 </template>
@@ -35,7 +34,7 @@ export default {
 		playerNum: {type: Number, required: true},
 		// 先選好的號碼，0 表示沒有
 		suggested: {type: Number, required: true},
-		// 剛選完警長，還是之後要更換
+		// 第一次選警長，還是之後要更換
 		isNew: {type: Boolean, required: true},
 	},
 	data: function() {

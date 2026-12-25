@@ -31,7 +31,6 @@ export default {
 	props: {
 		title: {type: String, required: true},
 		note: {type: String, default: ""},
-		// 已經公布的一輪
 		round: {type: Object, required: true},
 		// 這一輪當時的警長，0 表示沒有
 		sheriff: {type: Number, required: true},
