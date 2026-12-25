@@ -1,10 +1,18 @@
 <template>
 	<div class="deal-overlay">
 		<div class="deal-content vote">
-			<top-bar title="投票" @back="close"></top-bar>
+			<div class="deal-vote-top">
+				<top-bar title="投票" @back="close"></top-bar>
+				<round-tabs
+					v-if="state"
+					:state="state"
+					:round="round"
+					:done="doneRounds"
+					done-text="全部鎖定"
+					@choose="choose"
+				></round-tabs>
+			</div>
 			<template v-if="state">
-				<round-tabs :state="state" :round="round" :done="doneRounds" done-text="全部鎖定" @choose="choose"></round-tabs>
-
 				<div class="deal-seats-head">
 					<b>已鎖定 {{ current.locked.length }} / {{ total }}</b>
 					<button v-if="isPaused" type="button" class="deal-link" @click="start">繼續更新</button>
@@ -21,7 +29,7 @@
 						@click="unlocking = i"
 					>
 						{{ i
-						}}<svg v-if="isLocked(i)" aria-hidden="true" width="14" height="12" viewBox="0 0 14 12">
+						}}<svg v-if="isLocked(i)" aria-hidden="true" width="11" height="10" viewBox="0 0 14 12">
 							<path d="M1 6l4 4l8-9" fill="none" stroke="currentColor" stroke-width="2.6" /></svg
 						><sheriff-star v-if="i == state.sheriff" corner></sheriff-star>
 					</button>

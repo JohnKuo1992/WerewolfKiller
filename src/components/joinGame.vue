@@ -128,6 +128,26 @@
 			<template v-else-if="padProblem == 'limit'">請等一分鐘，<br />再看主持人的手機輸入。</template>
 			<template v-else>PIN 碼在主持人的手機上</template>
 		</pin-pad>
+		<!-- 切到別的 App 再回來，或重新打開連結 -->
+		<confirm-dialog
+			v-if="problem == 'back'"
+			title="還是這一場嗎？"
+			ok-text="正確，繼續"
+			cancel-text="不是這一場"
+			@ok="comeBack"
+			@cancel="problem = 'rescan'"
+		>
+			看一下主持人的 PIN 碼一不一樣
+			<div class="deal-same-game">
+				<div><span>本場 PIN 碼</span><b>{{ pin }}</b></div>
+				<div>
+					<span>你是</span><b>{{ number }}<small> 號</small></b>
+				</div>
+			</div>
+		</confirm-dialog>
+		<confirm-dialog v-if="problem == 'rescan'" title="請重新掃碼" ok-text="回上一步" @ok="problem = 'back'">
+			請掃主持人畫面上的 QR code<br />就會加入新的一場
+		</confirm-dialog>
 		<confirm-dialog v-if="problem == 'taken'" :title="`${wanted} 號已經有人坐了`" ok-text="重新選號碼" @ok="problem = ''">
 			請再確認一次自己的號碼。<br />如果你真的是 {{ wanted }} 號，<br />請主持人釋放這個座位。
 		</confirm-dialog>
@@ -151,13 +171,15 @@ import playerVote from "@/components/deal/playerVote.vue";
 import pinPad from "@/components/deal/pinPad.vue";
 import {roleCard} from "@/assets/js/const.js";
 import {campOf, firstLine} from "@/assets/js/roles.js";
-import {joinRoom, getName, saveName, getViewed, saveViewed, MAX_NAME} from "@/assets/js/room.js";
+import {joinRoom, getName, saveName, getViewed, saveViewed, getSeat, saveSeat, forgetSeat, MAX_NAME} from "@/assets/js/room.js";
 
 export default {
 	components: {pageMenu, roleIntro, confirmDialog, pinPad, playerVote},
 	data: function() {
 		var code = this.$route.params.code;
 		var viewed = getViewed(code);
+		// 已經在這一場坐好了，確認過就能繼續
+		var seat = getSeat(code);
 		return {
 			isShowIntro: false,
 			code: code,
@@ -168,24 +190,24 @@ export default {
 			// 別人已經坐的號碼
 			taken: [],
 			viewed: viewed,
-			number: viewed,
+			number: seat ? seat.number : viewed,
 			// 同一支手機會記住上次的暱稱
 			name: getName(),
 			maxName: MAX_NAME,
 			// 檢查過的 PIN 碼，還沒輸入對就是空的
-			pin: "",
-			isPadOpen: true,
+			pin: seat ? seat.pin : "",
+			isPadOpen: !seat,
 			// 小視窗要說明的錯誤：pin 不符、limit 試太多次
 			padProblem: "",
 			isBusy: false,
-			// 跳出哪個視窗，名稱跟 room.js 的錯誤一樣
-			problem: "",
+			// 跳出哪個視窗，名稱跟 room.js 的錯誤一樣；back 確認是不是同一場、rescan 請他重新掃碼
+			problem: seat ? "back" : "",
 			// 視窗裡提到的號碼
 			wanted: 0,
 			role: null,
-			gameRoles: [],
+			gameRoles: seat ? seat.gameRoles : [],
 			isHolding: false,
-			step: "join",
+			step: seat ? "look" : "join",
 		};
 	},
 	computed: {
@@ -236,10 +258,10 @@ export default {
 				top: `calc(50% - (50% - 23px) * ${Math.cos(angle).toFixed(4)})`,
 			};
 		},
-		// 切到別的 App 或關螢幕就收起牌，回來要重新輸入 PIN 碼，避免留在上一場的牌
+		// 切到別的 App 或關螢幕就收起牌，回來先問是不是同一場，避免看到上一場的牌
 		lockWhenHidden: function() {
 			if (document.hidden && this.isVoting) {
-				// 投票和筆記沒有身份，等主持人喊 3、2、1 時螢幕暗掉也不用重來；離開後再重新輸入 PIN 碼
+				// 投票和筆記沒有身份，等主持人喊 3、2、1 時螢幕暗掉也不用重來；離開後再問
 				this.isHolding = false;
 				this.isLockLater = true;
 			} else if (document.hidden) {
@@ -248,14 +270,32 @@ export default {
 		},
 		lock: function() {
 			if (this.step != "join") {
-				this.step = "join";
-				this.pin = "";
-				this.taken = [];
 				this.role = null;
 				this.isHolding = false;
 				this.isShowIntro = false;
-				this.problem = "";
-				this.openPad("");
+				this.problem = "back";
+			}
+		},
+		// 不等網路，馬上就能繼續；連得上的話，順便看座位有沒有被釋放
+		comeBack: async function() {
+			this.problem = "";
+			if (!this.room.hasRecords) {
+				return;
+			}
+			try {
+				var data = await this.room.enter(this.pin);
+				if (this.step != "look") {
+					return;
+				}
+				this.taken = data.taken;
+				if (data.mine != this.number) {
+					this.isVoting = false;
+					this.loseSeat();
+				}
+			} catch (e) {
+				if (e.message == "gone") {
+					this.problem = "gone";
+				}
 			}
 		},
 		openVote: function() {
@@ -349,6 +389,7 @@ export default {
 			this.isHolding = false;
 			this.step = "join";
 			saveViewed(this.code, 0);
+			forgetSeat(this.code);
 			this.problem = "seat";
 		},
 		fail: function(error, again) {
@@ -396,6 +437,8 @@ export default {
 				this.viewed = data.viewed ? number : 0;
 				this.gameRoles = data.roles;
 				this.role = null;
+				var seat = getSeat(this.code);
+				this.keepSeat(seat && seat.number == number ? seat.role : "");
 				this.problem = "";
 				this.step = "look";
 				window.scrollTo(0, 0);
@@ -414,12 +457,20 @@ export default {
 				this.isBusy = false;
 			}
 		},
+		// role 是看過的牌，還沒看是空字串
+		keepSeat: function(role) {
+			saveSeat(this.code, {pin: this.pin, number: this.number, gameRoles: this.gameRoles, role: role});
+		},
 		hold: function(event) {
 			if (event.button > 0 || this.isHolding) {
 				return;
 			}
 			this.isHolding = true;
-			if (!this.role) {
+			var seat = getSeat(this.code);
+			if (!this.role && seat && seat.role) {
+				// 看過的牌記在手機，沒有網路也能再看
+				this.role = roleCard[seat.role];
+			} else if (!this.role) {
 				this.loadCard();
 			}
 		},
@@ -433,6 +484,7 @@ export default {
 				this.viewed = this.number;
 				saveViewed(this.code, this.number);
 				if (this.step == "look") {
+					this.keepSeat(id);
 					this.role = roleCard[id];
 				}
 			} catch (e) {

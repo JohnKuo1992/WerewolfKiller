@@ -123,10 +123,11 @@ function showRounds(game, extra) {
 		closed: round.closed,
 		count: round.votes.filter((vote) => vote !== null).length,
 		waiting: listWaiting(game, id),
-		...(round.closed ? {votes: round.votes, out: round.out, dead: listDead(game, id), sheriff: round.sheriff} : {}),
-		...extra(round, id),
+		dead: listDead(game, id),
+		...(round.closed ? {votes: round.votes, out: round.out, sheriff: round.sheriff} : {}),
+		...extra(round),
 	}));
-	return {rounds, sheriff: game.sheriff};
+	return {rounds, sheriff: game.sheriff, empty: game.seats.flatMap((seat, i) => (seat ? [] : [i + 1]))};
 }
 
 export class Game extends DurableObject {
@@ -292,9 +293,8 @@ export class Game extends DurableObject {
 		}
 		return [
 			200,
-			showRounds(game, (item, id) => ({
+			showRounds(game, (item) => ({
 				votes: item.votes,
-				dead: listDead(game, id),
 				locked: item.votes.flatMap((vote, i) => (vote === null ? [] : [i + 1])),
 			})),
 		];

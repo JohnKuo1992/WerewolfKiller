@@ -1,6 +1,7 @@
 import _ from "lodash";
 import {roleCard} from "@/assets/js/const.js";
 import {countPlayers, dealGame, openGame, getViewed, saveViewed} from "@/assets/js/deal.js";
+import {createStore} from "@/assets/js/store.js";
 
 /*
  * 座位登記：牌放在伺服器，每支手機只拿得到自己那一張。
@@ -9,7 +10,6 @@ import {countPlayers, dealGame, openGame, getViewed, saveViewed} from "@/assets/
  *
  * 失敗時丟出的 Error，message 是：
  * offline 連不上、pin PIN 碼不符、taken 有人坐了、seat 座位被釋放、gone 過期、limit 試太多次、locked 看過牌不能換
- * 投票還有：voted 已經鎖定過
  */
 
 const ROOM_CODE = /^[a-z0-9]{9}[6-9a-f]$/;
@@ -17,10 +17,10 @@ const TOKEN_KEY = "wkap.token";
 const NAME_KEY = "wkap.name";
 // 暱稱最多幾個字，跟伺服器一樣
 export const MAX_NAME = 6;
-const VOTES_KEY = "wkap.votes";
-const MEMOS_KEY = "wkap.memos";
 const VIEW_KEY = "wkap.resultView";
 const TIMEOUT = 8000;
+// 沒送出去的票，隔多久再試一次
+const RESEND_MS = 15000;
 // 座位登記伺服器的網址，編譯時用 SEAT_SERVER 指定；沒指定就用同一個網站
 const SERVER = process.env.SEAT_SERVER || window.location.origin;
 
@@ -146,28 +146,88 @@ export function saveResultView(view) {
 	}
 }
 
-// 筆記區只存在自己的手機，每一場一份，留最近十場：[{code, text}]
-let memos = null;
+// 筆記區只存在自己的手機：{text}
+const memos = createStore("wkap.memos");
 
 export function getMemo(code) {
-	if (!memos) {
-		try {
-			memos = JSON.parse(localStorage.getItem(MEMOS_KEY)) || [];
-		} catch (e) {
-			memos = [];
-		}
-	}
-	return _.get(_.find(memos, {code: code}), "text", "");
+	return _.get(memos.get(code), "text", "");
 }
 
 export function saveMemo(code, text) {
-	getMemo(code);
-	memos = _.takeRight(_.reject(memos, {code: code}), 9).concat({code: code, text: text});
-	try {
-		localStorage.setItem(MEMOS_KEY, JSON.stringify(memos));
-	} catch (e) {
-		// 存不了就只在這次開著頁面時有效
+	memos.set(code, {text: text});
+}
+
+// 坐好的座位：{pin, number, gameRoles, role}。切出去再回來不用重新輸入 PIN 碼；看過的牌沒有網路也能再看
+const mySeats = createStore("wkap.seats");
+
+export function getSeat(code) {
+	return mySeats.get(code) || null;
+}
+
+export function saveSeat(code, seat) {
+	mySeats.set(code, seat);
+}
+
+export function forgetSeat(code) {
+	mySeats.set(code, null);
+	pending.set(code, null);
+}
+
+// ---- 訊號不好也能投票 ----
+// 鎖定時先記在自己的手機，馬上就能亮號碼，再送到伺服器；送不出去就等有訊號再補送
+
+// 還沒送到的票：{pin, number, votes: {第幾輪: 投給幾號}}
+const pending = createStore("wkap.pending");
+// 上次連線時的投票狀況，連不上時先用：{state}
+const lastStates = createStore("wkap.states");
+let sending = null;
+let resendTimer = 0;
+
+async function sendPending() {
+	clearTimeout(resendTimer);
+	while (pending.all().length > 0) {
+		const {code, pin, number, votes} = pending.all()[0];
+		const round = _.keys(votes)[0];
+		try {
+			await call(code + "/vote", {pin: pin, number: number, token: getToken(), round: round, target: votes[round]});
+		} catch (e) {
+			if (e.message == "offline" || e.message == "limit") {
+				resendTimer = setTimeout(flushVotes, RESEND_MS);
+				return false;
+			}
+			// 座位被釋放、已經投過等等，再送也沒用
+		}
+		const left = _.omit(_.get(pending.get(code), "votes"), round);
+		pending.set(code, _.isEmpty(left) ? null : {pin: pin, number: number, votes: left});
 	}
+	return true;
+}
+
+// 把沒送到的票送出去，回傳是不是都送到了；已經在送就等同一次
+function flushVotes() {
+	if (!sending) {
+		sending = sendPending().finally(() => (sending = null));
+	}
+	return sending;
+}
+
+window.addEventListener("online", flushVotes);
+flushVotes();
+
+// 加上還沒送到的票。unsent 表示這一票伺服器還不知道
+function withPending(code, state, number, isOffline) {
+	const votes = _.get(pending.get(code), "votes", {});
+	const rounds = state.rounds.filter((round) => !_.has(votes, round.id));
+	_.each(votes, (target, id) => {
+		const others = _.without(_.range(1, parseInt(code.slice(-1), 16) + 1), ...(state.empty || []));
+		const round = Object.assign({id: id, closed: false, count: 1, dead: [], waiting: others}, _.find(state.rounds, {id: id}));
+		rounds.push(Object.assign(round, {mine: target, unsent: true, waiting: _.without(round.waiting, number)}));
+	});
+	return Object.assign({}, state, {rounds: rounds, isOffline: isOffline});
+}
+
+function lastState(code) {
+	return _.get(lastStates.get(code), "state") || {rounds: [], sheriff: 0, names: [], empty: []};
 }
 
 function serverRoom(code) {
@@ -178,8 +238,28 @@ function serverRoom(code) {
 		hasRecords: true,
 		// 按過「展開投票結果」的那幾輪
 		opened: [],
-		votes: (pin, number) => send("votes", pin, number),
-		vote: (pin, number, round, target) => send("vote", pin, number, {round: round, target: target}),
+		votes: async (pin, number) => {
+			try {
+				if (!(await flushVotes())) {
+					throw new Error("offline");
+				}
+				const state = await send("votes", pin, number);
+				lastStates.set(code, {state: state});
+				return withPending(code, state, number, false);
+			} catch (e) {
+				if (e.message != "offline") {
+					throw e;
+				}
+				return withPending(code, lastState(code), number, true);
+			}
+		},
+		// 先記在手機就算鎖定，不用等網路
+		vote: async (pin, number, round, target) => {
+			const votes = Object.assign({}, _.get(pending.get(code), "votes"), {[round]: target});
+			pending.set(code, {pin: pin, number: number, votes: votes});
+			flushVotes();
+			return withPending(code, lastState(code), number, false);
+		},
 		playerNum: parseInt(code.slice(-1), 16),
 		enter: (pin) => send("enter", pin),
 		claim: async (pin, number, name) => {
@@ -191,34 +271,16 @@ function serverRoom(code) {
 }
 
 // 沒有連線的發牌，投票只記在自己的手機，用來亮號碼
-let localBallots = null;
-
-function loadLocalBallots() {
-	if (!localBallots) {
-		try {
-			localBallots = JSON.parse(localStorage.getItem(VOTES_KEY)) || [];
-		} catch (e) {
-			localBallots = [];
-		}
-	}
-	return localBallots;
-}
+const localBallots = createStore("wkap.votes");
 
 function saveLocalVote(code, round, target) {
-	const old = _.find(loadLocalBallots(), {code: code}) || {code: code, votes: {}};
 	// 鎖定過就不改
-	const votes = Object.assign({[round]: target}, old.votes);
-	localBallots = _.takeRight(_.reject(localBallots, {code: code}), 9).concat({code: code, votes: votes});
-	try {
-		localStorage.setItem(VOTES_KEY, JSON.stringify(localBallots));
-	} catch (e) {
-		// 存不了就只在這次開著頁面時有效
-	}
+	localBallots.set(code, {votes: Object.assign({[round]: target}, _.get(localBallots.get(code), "votes"))});
 }
 
 function localVotes(code) {
-	const votes = _.get(_.find(loadLocalBallots(), {code: code}), "votes", {});
-	const rounds = _.map(votes, (target, id) => ({id: id, closed: false, count: 1, mine: target}));
+	const votes = _.get(localBallots.get(code), "votes", {});
+	const rounds = _.map(votes, (target, id) => ({id: id, closed: false, count: 1, waiting: [], mine: target}));
 	return {rounds: rounds, sheriff: 0, names: []};
 }
 

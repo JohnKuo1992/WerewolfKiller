@@ -15,20 +15,22 @@
 					<span v-else class="deal-small">點號碼可以釋放座位</span>
 				</div>
 				<div class="deal-seat-grid">
-					<button
-						v-for="(state, index) in seats"
-						:key="index"
-						type="button"
-						:class="seatClass[state]"
-						:disabled="state == 0"
-						:aria-label="`${index + 1} 號，${seatText[state]}`"
-						@click="releasing = index + 1"
-					>
-						{{ index + 1
-						}}<svg v-if="state == 2" aria-hidden="true" width="14" height="12" viewBox="0 0 14 12">
-							<path d="M1 6l4 4l8-9" fill="none" stroke="currentColor" stroke-width="2.6" />
-						</svg>
-					</button>
+					<div v-for="(state, index) in seats" :key="index">
+						<button
+							type="button"
+							:class="seatClass[state]"
+							:disabled="state == 0"
+							:aria-label="`${index + 1} 號，${seatText[state]}${names[index] ? `，${names[index]}` : ''}`"
+							@click="releasing = index + 1"
+						>
+							{{ index + 1
+							}}<svg v-if="state == 2" aria-hidden="true" width="11" height="10" viewBox="0 0 14 12">
+								<path d="M1 6l4 4l8-9" fill="none" stroke="currentColor" stroke-width="2.6" />
+							</svg>
+						</button>
+						<!-- 沒有暱稱也留著位置，有人入座時畫面才不會跳 -->
+						<span :class="'length-' + nameLength(names[index])" aria-hidden="true">{{ names[index] }}</span>
+					</div>
 				</div>
 				<div v-if="seatError" class="deal-warn" role="status">{{ seatError }}</div>
 				<div v-else class="deal-legend">
@@ -176,6 +178,9 @@ export default {
 		createLocalGame: createLocalGame,
 		emptySeats: function(game) {
 			return game ? _.times(_.sum(_.values(game.board.countOfRole)), () => 0) : [];
+		},
+		nameLength: function(name) {
+			return Array.from(name || "").length;
 		},
 		refreshWhenShown: function() {
 			if (!document.hidden) {

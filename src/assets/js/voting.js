@@ -101,3 +101,18 @@ export function topOf(round) {
 // 警長的星星圖案
 export const STAR =
 	"M12 1.500l3.200 6.900l7.500 .9l-5.500 5.100l1.500 7.400L12 18.100l-6.700 3.700l1.500 -7.400L1.300 9.300l7.500 -.9Z";
+
+// 投票歷程的欄位：至少第一日到第三日，第三日投完再往後加；投過警長才有警長，平票接在那一天後面
+export function listColumns(state) {
+	const ids = _.map(state.rounds.filter((round) => round.count > 0), "id");
+	const lastDay = Math.min(30, Math.max(3, (_.max(ids.map((id) => parseRound(id).day)) || 0) + 1));
+	const days = _.range(1, lastDay + 1).map((day) => `${day}-0`);
+	return _.map(sortRounds(_.union(days, ids).map((id) => ({id: id}))), "id");
+}
+
+// 投票歷程要不要寫出這一輪：玩家展開過結果，或後面的已經投完，免得先被看到
+export function isShown(state, opened, id) {
+	const order = (round) => parseRound(round).day * 100 + parseRound(round).times;
+	const isLater = (round) => round.closed && order(round.id) > order(id);
+	return findRound(state, id).closed && (opened.indexOf(id) >= 0 || _.some(state.rounds, isLater));
+}

@@ -8,10 +8,11 @@
 </template>
 
 <script>
+import awake from "@/assets/js/awake.js";
 import overlay from "@/assets/js/overlay.js";
 
 export default {
-	mixins: [overlay],
+	mixins: [overlay, awake],
 	props: {
 		number: {type: Number, required: true},
 		target: {type: Number, required: true},
