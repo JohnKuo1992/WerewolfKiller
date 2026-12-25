@@ -3,7 +3,7 @@
 	<div class="deal-overlay show">
 		<div>{{ number }} 號{{ target === 0 ? "" : "投給" }}</div>
 		<b :class="{small: target >= 10, word: target === 0}">{{ target === 0 ? "棄" : target }}</b>
-		<button type="button" class="deal-btn" @click="close">收起來</button>
+		<button type="button" class="deal-btn" @click="$emit('done')">收起來</button>
 	</div>
 </template>
 

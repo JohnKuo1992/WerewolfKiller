@@ -58,8 +58,18 @@
 					<button v-if="loser > 0" type="button" class="deal-btn" :disabled="isRecorded" @click="recordOut">
 						{{ isRecorded ? `已記錄 ${loser} 號出局` : `記錄 ${loser} 號出局` }}
 					</button>
-					<button v-if="canRevote" type="button" class="deal-btn dark strong" :disabled="isBusy" @click="revote">
-						平票，重投一次
+					<div v-if="canRevote && tied.length > 0" class="deal-note center">
+						重投時只能選平票的人，<br />大家的投票頁會自動換過去
+					</div>
+					<button
+						v-if="canRevote"
+						type="button"
+						class="deal-btn"
+						:class="{'dark strong': tied.length == 0}"
+						:disabled="isBusy"
+						@click="revote"
+					>
+						{{ tied.length > 0 ? `${numberList(tied)}平票，重投` : "重投一次" }}
 					</button>
 				</div>
 				<div v-else class="deal-actions">
@@ -101,7 +111,7 @@ import roundTabs from "@/components/deal/roundTabs.vue";
 import voteResult from "@/components/deal/voteResult.vue";
 import confirmDialog from "@/components/deal/confirmDialog.vue";
 import sheriffPicker from "@/components/deal/sheriffPicker.vue";
-import {currentRound, findRound, nextTry, parseRound, roundName, winnerOf, STAR} from "@/assets/js/voting.js";
+import {currentRound, findRound, nextTry, numberList, parseRound, roundName, tiedOf, winnerOf, STAR} from "@/assets/js/voting.js";
 import {hostVotes} from "@/assets/js/room.js";
 
 const GONE = "這一場已經過期，請重新發牌";
@@ -153,6 +163,9 @@ export default {
 		winner: function() {
 			return this.current.closed ? winnerOf(this.current) : 0;
 		},
+		tied: function() {
+			return this.current.closed ? tiedOf(this.current) : [];
+		},
 		// 白天投票出局的人
 		loser: function() {
 			return this.day > 0 ? this.winner : 0;
@@ -175,6 +188,7 @@ export default {
 		document.removeEventListener("visibilitychange", this.start);
 	},
 	methods: {
+		numberList: numberList,
 		choose: function(round) {
 			// 自己選過以後，就不再跟著進度換
 			this.isChosen = true;
@@ -248,7 +262,7 @@ export default {
 			return isDone;
 		},
 		publish: async function() {
-			if ((await this.act("publish", {out: this.out})) && this.day == 0) {
+			if ((await this.act("publish", {out: this.out})) && this.day == 0 && this.tied.length == 0) {
 				this.picking = "new";
 			}
 		},

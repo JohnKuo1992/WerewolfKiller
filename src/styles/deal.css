@@ -1396,6 +1396,20 @@
     opacity: 0.45;
 }
 
+/* 重投時不能選的人 */
+.deal-page .deal-table.vote button.out:disabled {
+    opacity: 0.3;
+}
+
+.deal-vote-notice {
+    margin: -2px 0;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.35;
+    text-align: center;
+    color: var(--moon);
+}
+
 .deal-vote-me {
     margin-top: -6px;
     font-size: 18px;
@@ -2079,6 +2093,19 @@
 
     .deal-table.vote.named.many {
         --seat-size: 38px;
+    }
+
+    /* 多了一行說明，桌子小一點，棄票才不會被擋住 */
+    .deal-vote-notice + .deal-table.vote,
+    .deal-vote-notice + .deal-table.vote.named {
+        max-width: 244px;
+        --seat-size: 38px;
+        --me-size: 48px;
+    }
+
+    .deal-vote-notice {
+        margin: -4px 0;
+        font-size: 16px;
     }
 }
 
