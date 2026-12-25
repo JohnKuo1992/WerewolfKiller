@@ -1,4 +1,5 @@
 import _ from "lodash";
+import {t} from "@/assets/js/i18n.js";
 
 /*
  * 投票的共用邏輯。一輪的代號是「第幾天-第幾次平票」，第 0 天是選警長：
@@ -30,13 +31,14 @@ function chineseNumber(n) {
 
 export function roundName(id) {
 	const {day, times} = parseRound(id);
-	return (day == 0 ? "警長" : `第${chineseNumber(day)}日`) + (times > 0 ? `・${tieName(id)}` : "");
+	const name = day == 0 ? t("警長") : t("第{han}日", {han: chineseNumber(day), n: day});
+	return times > 0 ? `${name}・${tieName(id)}` : name;
 }
 
 // 平票、平票 2、平票 3…
 export function tieName(id) {
 	const {times} = parseRound(id);
-	return times > 1 ? `平票 ${times}` : "平票";
+	return times > 1 ? t("平票 {n}", {n: times}) : t("平票");
 }
 
 export function findRound(state, id) {
@@ -96,6 +98,11 @@ export function tally(round, sheriff) {
 export function topOf(round) {
 	const rows = tally(round).filter((row) => row.target > 0);
 	return _.map(rows.filter((row) => row.voters.length == rows[0].voters.length), "target");
+}
+
+// 給螢幕報讀用的號碼說明，例如「5 號，已鎖定，警長」；沒有的就略過
+export function seatLabel(number, details) {
+	return [t("{n} 號", {n: number})].concat(_.compact(details)).join(t("，"));
 }
 
 // 警長的星星圖案

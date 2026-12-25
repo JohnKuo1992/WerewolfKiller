@@ -1,18 +1,20 @@
 <template>
 	<div class="deal-page">
 		<div v-if="game" class="deal-content">
-			<h1 class="deal-title center">掃碼入座</h1>
-			<div ref="qrcode" class="deal-qrcode" role="img" aria-label="加入本場遊戲的 QR code"></div>
+			<h1 class="deal-title center">{{ $t("掃碼入座") }}</h1>
+			<div class="deal-qrcode" role="img" :aria-label="$t('加入本場遊戲的 QR code')">
+				<canvas ref="qrcode"></canvas>
+			</div>
 			<div class="deal-pin-block">
-				<div>本場 PIN 碼</div>
+				<div>{{ $t("本場 PIN 碼") }}</div>
 				<div class="deal-pin">{{ game.pin }}</div>
 				<div>{{ summary }}</div>
 			</div>
 			<section v-if="game.hostKey" class="deal-seats">
 				<div class="deal-seats-head">
-					<b>已入座 {{ seatedCount }} / {{ seats.length }}</b>
-					<button v-if="isPaused" type="button" class="deal-link" @click="refresh">更新座位</button>
-					<span v-else class="deal-small">點號碼可以釋放座位</span>
+					<b>{{ $t("已入座 {n} / {total}", {n: seatedCount, total: seats.length}) }}</b>
+					<button v-if="isPaused" type="button" class="deal-link" @click="refresh">{{ $t("更新座位") }}</button>
+					<span v-else class="deal-small">{{ $t("點號碼可以釋放座位") }}</span>
 				</div>
 				<div class="deal-seat-grid">
 					<div v-for="(state, index) in seats" :key="index">
@@ -20,7 +22,7 @@
 							type="button"
 							:class="seatClass[state]"
 							:disabled="state == 0"
-							:aria-label="`${index + 1} 號，${seatText[state]}${names[index] ? `，${names[index]}` : ''}`"
+							:aria-label="seatLabel(index + 1, [seatText[state], names[index]])"
 							@click="releasing = index + 1"
 						>
 							{{ index + 1
@@ -37,60 +39,62 @@
 					<span v-for="(text, state) in seatText" :key="state"><i :class="seatClass[state]"></i>{{ text }}</span>
 				</div>
 			</section>
-			<div v-else class="deal-small center">這一場沒有登記座位</div>
+			<div v-else class="deal-small center">{{ $t("這一場沒有登記座位") }}</div>
 			<div class="deal-actions two">
-				<button type="button" class="deal-btn secondary" @click="share">{{ isCopied ? "已複製連結" : "分享連結" }}</button>
-				<button type="button" class="deal-btn secondary" @click="confirming = 'redeal'">重新發牌</button>
+				<button type="button" class="deal-btn secondary" @click="share">{{ isCopied ? $t("已複製連結") : $t("分享連結") }}</button>
+				<button type="button" class="deal-btn secondary" @click="confirming = 'redeal'">{{ $t("重新發牌") }}</button>
 				<button type="button" class="deal-btn secondary" :class="{wide: !game.hostKey}" @click="confirming = 'roles'">
-					主持人看身份
+					{{ $t("主持人看身份") }}
 				</button>
-				<button v-if="game.hostKey" type="button" class="deal-btn secondary" @click="isVoting = true">投票</button>
+				<button v-if="game.hostKey" type="button" class="deal-btn secondary" @click="isVoting = true">{{ $t("投票") }}</button>
 			</div>
 		</div>
 		<page-menu v-if="game" :game-roles="gameRoles"></page-menu>
 
 		<confirm-dialog
 			v-if="confirming == 'redeal'"
-			title="要重新發牌嗎？"
-			ok-text="重新發牌"
-			cancel-text="取消"
+			:title="$t('要重新發牌嗎？')"
+			:text="$t('會產生新的 QR code 和 PIN 碼，\n所有玩家都要重新掃碼。')"
+			:ok-text="$t('重新發牌')"
+			:cancel-text="$t('取消')"
 			@ok="redeal(createRoom)"
 			@cancel="confirming = ''"
-		>
-			會產生新的 QR code 和 PIN 碼，<br />所有玩家都要重新掃碼。
-		</confirm-dialog>
+		></confirm-dialog>
 		<confirm-dialog
 			v-if="confirming == 'roles'"
-			title="要看全部身份嗎？"
-			ok-text="我是主持人"
-			cancel-text="取消"
+			:title="$t('要看全部身份嗎？')"
+			:text="$t('只有主持人能看。\n如果你也下場玩，請不要打開。')"
+			:ok-text="$t('我是主持人')"
+			:cancel-text="$t('取消')"
 			@ok="showRoles"
 			@cancel="confirming = ''"
-		>
-			只有主持人能看。<br />如果你也下場玩，請不要打開。
-		</confirm-dialog>
+		></confirm-dialog>
 		<confirm-dialog
 			v-if="releasing > 0"
-			:title="`要釋放 ${releasing} 號嗎？`"
-			:ok-text="`釋放 ${releasing} 號`"
-			cancel-text="取消"
+			:title="$t('要釋放 {n} 號嗎？', {n: releasing})"
+			:text="
+				seats[releasing - 1] == 2
+					? $t('{n} 號已經看過牌了。\n如果不是本人看的，\n建議重新發牌。', {n: releasing})
+					: $t('換手機或選錯號碼時使用。\n釋放後，這個號碼可以重新入座。')
+			"
+			:ok-text="$t('釋放 {n} 號', {n: releasing})"
+			:cancel-text="$t('取消')"
 			@ok="release"
 			@cancel="releasing = 0"
-		>
-			<template v-if="seats[releasing - 1] == 2">
-				{{ releasing }} 號已經看過牌了。<br />如果不是本人看的，<br />建議重新發牌。
-			</template>
-			<template v-else>換手機或選錯號碼時使用。<br />釋放後，這個號碼可以重新入座。</template>
-		</confirm-dialog>
+		></confirm-dialog>
 		<deal-failed
 			v-if="confirming == 'failed'"
 			@retry="redeal(createRoom)"
 			@local="redeal(createLocalGame)"
 			@cancel="confirming = ''"
 		></deal-failed>
-		<confirm-dialog v-if="confirming == 'offline'" title="連不上網路" ok-text="知道了" @ok="confirming = ''">
-			請連上網路再試一次。
-		</confirm-dialog>
+		<confirm-dialog
+			v-if="confirming == 'offline'"
+			:title="$t('連不上網路')"
+			:text="$t('請連上網路再試一次。')"
+			:ok-text="$t('知道了')"
+			@ok="confirming = ''"
+		></confirm-dialog>
 
 		<host-roles
 			v-if="roles.length > 0"
@@ -112,11 +116,14 @@
 </template>
 
 <script>
+import qrcode from "qrcode-generator";
 import pageMenu from "@/components/deal/pageMenu.vue";
 import confirmDialog from "@/components/deal/confirmDialog.vue";
 import dealFailed from "@/components/deal/dealFailed.vue";
 import hostRoles from "@/components/deal/hostRoles.vue";
 import hostVote from "@/components/deal/hostVote.vue";
+import {t} from "@/assets/js/i18n.js";
+import {seatLabel} from "@/assets/js/voting.js";
 import {countCamps} from "@/assets/js/roles.js";
 import {createRoom, createLocalGame, getSeats, releaseSeat, getAllRoles, hostVotes} from "@/assets/js/room.js";
 import {getHostGame, saveHostGame} from "@/assets/js/deal.js";
@@ -133,7 +140,7 @@ export default {
 			game: game,
 			seats: this.emptySeats(game),
 			names: [],
-			seatText: ["空位", "已入座", "已看牌"],
+			seatText: [t("空位"), t("已入座"), t("已看牌")],
 			seatClass: ["empty", "seated", "viewed"],
 			seatError: "",
 			isPaused: false,
@@ -153,7 +160,12 @@ export default {
 		},
 		summary: function() {
 			var camps = countCamps(this.game.board.countOfRole);
-			return `${this.game.board.title}・${camps.wolves} 狼 ${camps.priesthood} 神 ${camps.villagers} 民`;
+			return t("{title}・{w} 狼 {g} 神 {v} 民", {
+				title: t(this.game.board.title),
+				w: camps.wolves,
+				g: camps.priesthood,
+				v: camps.villagers,
+			});
 		},
 		joinUrl: function() {
 			return window.location.origin + window.location.pathname + "#/join/" + this.game.code;
@@ -174,6 +186,7 @@ export default {
 		document.removeEventListener("visibilitychange", this.refreshWhenShown);
 	},
 	methods: {
+		seatLabel: seatLabel,
 		createRoom: createRoom,
 		createLocalGame: createLocalGame,
 		emptySeats: function(game) {
@@ -211,10 +224,10 @@ export default {
 					return;
 				}
 				if (e.message == "gone") {
-					this.seatError = "這一場已經過期，請重新發牌";
+					this.seatError = t("這一場已經過期，請重新發牌");
 					return;
 				}
-				this.seatError = "連不上網路，座位可能不是最新的";
+				this.seatError = t("連不上網路，座位可能不是最新的");
 			}
 			this.planNext();
 		},
@@ -251,9 +264,22 @@ export default {
 			}
 		},
 		drawQrcode: function() {
-			$(this.$refs.qrcode)
-				.empty()
-				.qrcode({render: "canvas", width: 720, height: 720, correctLevel: 0, text: this.joinUrl});
+			var qr = qrcode(0, "M");
+			qr.addData(this.joinUrl);
+			qr.make();
+			var size = qr.getModuleCount();
+			var canvas = this.$refs.qrcode;
+			// 每一格用整數大小，邊緣才清楚
+			var cell = Math.ceil(720 / size);
+			canvas.width = canvas.height = cell * size;
+			var context = canvas.getContext("2d");
+			_.times(size, (y) =>
+				_.times(size, (x) => {
+					if (qr.isDark(y, x)) {
+						context.fillRect(x * cell, y * cell, cell, cell);
+					}
+				})
+			);
 		},
 		redeal: async function(create) {
 			var board = this.game.board;
@@ -309,7 +335,7 @@ export default {
 			// 分享的文字不放 PIN 碼，否則點到舊訊息就會進到上一場
 			if (navigator.share) {
 				navigator
-					.share({title: "狼人殺", text: "加入狼人殺！PIN 碼請看主持人的手機。", url: this.joinUrl})
+					.share({title: t("狼人殺"), text: t("加入狼人殺！PIN 碼請看主持人的手機。"), url: this.joinUrl})
 					.catch(() => {});
 				return;
 			}

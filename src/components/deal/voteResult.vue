@@ -2,8 +2,8 @@
 	<section class="deal-result">
 		<div class="deal-result-head">
 			<h2>{{ title }}</h2>
-			<button type="button" class="deal-switch" role="switch" :aria-checked="String(!isImage)" aria-label="用文字顯示" @click="toggle">
-				<span :class="{on: isImage}">圖像</span><i :class="{right: !isImage}"></i><span :class="{on: !isImage}">文字</span>
+			<button type="button" class="deal-switch" role="switch" :aria-checked="String(!isImage)" :aria-label="$t('用文字顯示')" @click="toggle">
+				<span :class="{on: isImage}">{{ $t("圖像") }}</span><i :class="{right: !isImage}"></i><span :class="{on: !isImage}">{{ $t("文字") }}</span>
 			</button>
 		</div>
 		<vote-graph v-if="isImage" :key="round.id" :round="round" :sheriff="sheriff" :number="number"></vote-graph>
@@ -12,16 +12,17 @@
 			<div v-for="row in rows" :key="row.target" class="deal-result-row">
 				<div>
 					<div v-if="row.target > 0" class="deal-result-target">
+						{{ $t("#號碼前面") }}
 						<b :class="{sheriff: row.target == sheriff}"
 							>{{ row.target }}<sheriff-star v-if="row.target == sheriff" corner></sheriff-star
 						></b>
-						號
+						{{ $t("號#號碼後面") }}
 					</div>
-					<div v-else class="deal-result-target none">{{ row.target == 0 ? "棄票" : "沒投" }}</div>
-					<div class="deal-small">{{ row.voters.length }} {{ row.target > 0 ? "票" : "人" }}</div>
+					<div v-else class="deal-result-target none">{{ row.target == 0 ? $t("棄票") : $t("沒投") }}</div>
+					<div class="deal-small">{{ row.target > 0 ? $t("{n} 票", {n: row.voters.length}) : $t("{n} 人", {n: row.voters.length}) }}</div>
 				</div>
 				<ul>
-					<li v-for="voter in row.voters" :key="voter" :aria-label="voter == sheriff ? `${voter}，警長` : null">
+					<li v-for="voter in row.voters" :key="voter" :aria-label="voter == sheriff ? $t('{n}，警長', {n: voter}) : null">
 						{{ voter }}<sheriff-star v-if="voter == sheriff" corner></sheriff-star>
 					</li>
 				</ul>

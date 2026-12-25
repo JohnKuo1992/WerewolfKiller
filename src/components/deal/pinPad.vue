@@ -3,15 +3,15 @@
 		<div ref="dialog" class="deal-pad" role="dialog" aria-modal="true" :aria-label="title" tabindex="-1">
 			<h2>{{ title }}</h2>
 			<div class="deal-pad-text" :class="{warn: problem}" role="status"><slot></slot></div>
-			<div class="deal-pin-input" role="img" :aria-label="`已輸入 ${typed.length} 個數字`">
+			<div class="deal-pin-input" role="img" :aria-label="$t('已輸入 {n} 個數字', {n: typed.length})">
 				<span v-for="i in 4" :key="i" :class="{next: i == typed.length + 1}">{{ typed[i - 1] }}</span>
 			</div>
 			<div class="deal-pad-keys">
 				<button v-for="n in 9" :key="n" type="button" @click="press(n)">{{ n }}</button>
-				<button v-if="canCancel" type="button" class="plain" @click="$emit('cancel')">取消</button>
+				<button v-if="canCancel" type="button" class="plain" @click="$emit('cancel')">{{ $t("取消") }}</button>
 				<span v-else></span>
 				<button type="button" @click="press(0)">0</button>
-				<button type="button" class="plain" aria-label="刪除一個數字" @click="erase">
+				<button type="button" class="plain" :aria-label="$t('刪除一個數字')" @click="erase">
 					<svg aria-hidden="true" width="30" height="22" viewBox="0 0 30 22">
 						<path
 							d="M9 2h18v18H9L2 11z M14 7l8 8 M22 7l-8 8"

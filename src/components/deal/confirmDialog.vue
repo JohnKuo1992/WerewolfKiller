@@ -1,8 +1,13 @@
 <template>
 	<div class="deal-mask">
 		<div class="deal-dialog" role="alertdialog" aria-modal="true" :aria-label="title">
-			<h2>{{ title }}</h2>
-			<div><slot></slot></div>
+			<h2>
+				{{ title }}<span v-if="subtitle" class="deal-dialog-name">{{ subtitle }}</span>
+			</h2>
+			<div>
+				<div v-if="text" class="deal-dialog-text">{{ text }}</div>
+				<slot></slot>
+			</div>
 			<button ref="ok" type="button" class="deal-btn" @click="$emit('ok')">{{ okText }}</button>
 			<button v-if="secondText" type="button" class="deal-btn dark" @click="$emit('second')">{{ secondText }}</button>
 			<button v-if="cancelText" type="button" class="deal-btn dark" @click="$emit('cancel')">{{ cancelText }}</button>
@@ -14,6 +19,10 @@
 export default {
 	props: {
 		title: {type: String, required: true},
+		// 標題下面的暱稱
+		subtitle: {type: String, default: ""},
+		// 說明，用 \n 換行
+		text: {type: String, default: ""},
 		okText: {type: String, required: true},
 		secondText: {type: String, default: ""},
 		cancelText: {type: String, default: ""},

@@ -3,7 +3,6 @@ const roleCard = {
         'id': 'werewolvesKing',
         'urlShorthand': 'WK',
         'text': '狼王',
-        'shortName': '王',
         'camp': 'bad',
         'position': 'wolves',
     },
@@ -11,7 +10,6 @@ const roleCard = {
         'id': 'whiteWolfKing',
         'urlShorthand': 'WW',
         'text': '白狼王',
-        'shortName': '白',
         'camp': 'bad',
         'position': 'wolves',
     },
@@ -19,7 +17,6 @@ const roleCard = {
         'id': 'ghostRider',
         'urlShorthand': 'GR',
         'text': '惡靈騎士',
-        'shortName': '惡',
         'camp': 'bad',
         'position': 'wolves',
     },
@@ -27,7 +24,6 @@ const roleCard = {
         'id': 'wolfBeauty',
         'urlShorthand': 'WB',
         'text': '狼美人',
-        'shortName': '美',
         'camp': 'bad',
         'position': 'wolves',
     },
@@ -35,7 +31,6 @@ const roleCard = {
         'id': 'werewolves',
         'urlShorthand': 'WF',
         'text': '狼人',
-        'shortName': '狼',
         'camp': 'bad',
         'position': 'wolves',
     },
@@ -43,7 +38,6 @@ const roleCard = {
         'id': 'seer',
         'urlShorthand': 'SE',
         'text': '預言家',
-        'shortName': '預',
         'camp': 'good',
         'position': 'priesthood',
     },
@@ -51,7 +45,6 @@ const roleCard = {
         'id': 'witch',
         'urlShorthand': 'WC',
         'text': '女巫',
-        'shortName': '女',
         'camp': 'good',
         'position': 'priesthood',
     },
@@ -59,7 +52,6 @@ const roleCard = {
         'id': 'hunter',
         'urlShorthand': 'HT',
         'text': '獵人',
-        'shortName': '獵',
         'camp': 'good',
         'position': 'priesthood',
     },
@@ -67,7 +59,6 @@ const roleCard = {
         'id': 'guard',
         'urlShorthand': 'GD',
         'text': '守衛',
-        'shortName': '守',
         'camp': 'good',
         'position': 'priesthood',
     },
@@ -75,14 +66,12 @@ const roleCard = {
         'id': 'knight',
         'urlShorthand': 'KT',
         'text': '騎士',
-        'shortName': '騎',
         'camp': 'good',
         'position': 'priesthood',
     },
     // 'idiot': {
     //     'id': 'idiot',
     //     'text': '白痴',
-    //     'shortName': '痴',
     //     'camp': 'good',
     //     'position': 'priesthood',
     // },
@@ -90,7 +79,6 @@ const roleCard = {
         'id': 'magician',
         'urlShorthand': 'MG',
         'text': '魔術師',
-        'shortName': '魔',
         'camp': 'good',
         'position': 'priesthood',
     },
@@ -98,120 +86,114 @@ const roleCard = {
         'id': 'villagers',
         'urlShorthand': 'VL',
         'text': '平民',
-        'shortName': '民',
         'camp': 'good',
         'position': 'villagers',
     }
 };
 
+// 行首的符號：> 重點、- 補充、# 小標題、* 例子
 const roleIntroduction = {
-    werewolvesKing: `<i class="bi bi-caret-right-fill"></i>可自刀 / 可自爆<br>
-<i class="bi bi-caret-right-fill"></i>出局後可以帶一名玩家出局<br>
-<i class="bi bi-arrow-return-right mx-1"></i>被女巫毒死和騎士查驗無法使用技能
-<br>
-<br>
-<p class="fs-7 fw-light">
-舉例說明：<br>
-<i class="bi bi-dot"></i>夜晚自刀，可以使用技能<br>
-<i class="bi bi-dot"></i>被獵人開槍，可以使用技能<br>
-<i class="bi bi-dot"></i>被女巫毒死，主持人僅會公布出局，不會告知使用技能。<br>
-<br>
-<i class="bi bi-dot"></i>狼王自爆後可否帶人，依照玩家們自行決定的規則。<br>
-</p>`,
-    whiteWolfKing: `<i class="bi bi-caret-right-fill"></i>可自刀 / 可自爆<br>
-<i class="bi bi-caret-right-fill"></i>自爆後可以帶一名玩家出局<br>
-<i class="bi bi-arrow-return-right mx-1"></i>遭帶出局的玩家沒有遺言<br>`,
-    ghostRider: `<i class="bi bi-caret-right-fill"></i>不可自刀 / 不可自爆<br>
-<i class="bi bi-caret-right-fill"></i>(一次性)夜晚技能反傷<br>
-<i class="bi bi-caret-right-fill"></i>(不限次數)夜晚任何方式都不會出局<br>
-<br>
-<p class="fs-7 fw-light">
-舉例說明：<br>
-<span class="under-line">(一次性)夜間技能反傷</span><br>
-<i class="bi bi-dot"></i>夜中，第一次被守衛守護，守衛出局<br>
-<i class="bi bi-dot"></i>夜中，第一次被女巫用毒，女巫出局<br>
-<i class="bi bi-dot"></i>夜中，第一次被預言家查驗，預言家出局<br>
-<br>
-<span class="under-line">(不限次數)夜晚任何方式都不會出局</span><br>
-<i class="bi bi-dot"></i>被女巫用毒，不會出局<br>
-<i class="bi bi-dot"></i>獵人夜晚被狼殺，天亮後開的槍屬於【夜槍】，夜槍打中惡靈騎士，不會出局<br>
-</p>`,
-    wolfBeauty: `<i class="bi bi-caret-right-fill"></i>不可自刀 / 不可自爆<br>
-<i class="bi bi-caret-right-fill"></i>每晚可誘惑一名對象，狼美人出局的時候，該對象也會出局<br>
-<i class="bi bi-arrow-return-right mx-1"></i>被騎士查驗無法使用技能<br>
-<i class="bi bi-arrow-return-right mx-1"></i>不可連續兩晚誘惑相同玩家<br>
-<i class="bi bi-arrow-return-right mx-1"></i>被誘惑的玩家會先出局<br>
-<br>
-<p class="fs-7 fw-light">
-舉例說明：<br>
-<span class="under-line">除了騎士查驗之外都有技能</span><br>
-<i class="bi bi-dot"></i>被女巫用毒<br>
-<i class="bi bi-dot"></i>被獵人開槍<br>
-<i class="bi bi-dot"></i>被投票出局<br>
-狼美人與誘惑對象皆會一起出局<br>
-<br>
-<span class="under-line">被誘惑的玩家會先出局</span><br>
-<i class="bi bi-dot"></i>場上僅剩下 1狼(狼美)1神1民<br>
-狼美誘惑了平民<br>
-狼美被投票出局，民先死，故狼人會獲勝<br>
-</p>`,
-    werewolves: `<i class="bi bi-caret-right-fill"></i>可自刀 / 可自爆<br>
-<i class="bi bi-caret-right-fill"></i>自爆(公開身份)，停止所有發言直接進入黑夜<br>`,
-    seer: `<i class="bi bi-caret-right-fill"></i>每晚可以查驗一名玩家所屬陣營<br>
-<br>
-<p class="fs-7 fw-light">
-<span class="under-line">主持人會以手勢告知</span><br>
-<i class="bi bi-hand-thumbs-up-fill"></i>代表好人<br>
-<i class="bi bi-hand-thumbs-down-fill"></i>代表狼人<br>
-</p>`,
-    witch: `<i class="bi bi-caret-right-fill"></i>夜晚可使用毒藥或是解藥<br>
-<i class="bi bi-arrow-return-right mx-1"></i>解藥僅能救狼人刀死的對象<br>
-<i class="bi bi-arrow-return-right mx-1"></i>整場遊戲解藥毒藥各只有一瓶<br>
-
-<br>
-<p class="fs-7 fw-light">
-<span class="under-line">特殊案例：</span><br>
-<i class="bi bi-dot"></i>若是解藥拯救對象與守衛當夜守護對象相同，該玩家仍然會出局。<br>
-<i class="bi bi-dot"></i>使用完解藥後主持人不再告知當夜被狼殺死的對象。<br>
-<i class="bi bi-dot"></i>女巫可否自救，依照玩家們自行決定的規則。<br>
-</p>`,
-    hunter: `<i class="bi bi-caret-right-fill"></i>出局後可以帶一名玩家出局<br>
-    <i class="bi bi-arrow-return-right mx-1"></i>可以選擇不使用技能<br>
-<i class="bi bi-arrow-return-right mx-1"></i>被女巫毒死和狼美人睡死無法使用技能<br>
-`,
-    knight: `<i class="bi bi-caret-right-fill"></i>白天發言階段可以公開自己的身份，查驗一名玩家隸屬陣營<br><br>
-<p class="fs-7 fw-light">
-<i class="bi bi-dot"></i>若是狼人：該狼人玩家出局，直接進入黑夜。<br>
-<i class="bi bi-dot"></i>若不是狼人：騎士出局。<br>
-</p>`,
-    guard: `<i class="bi bi-caret-right-fill"></i>每晚可以守護一名玩家免於狼刀殺<br>
-<i class="bi bi-arrow-return-right mx-1"></i>可以守護自己<br>
-<i class="bi bi-arrow-return-right mx-1"></i>可以選擇不使用技能<br>
-<i class="bi bi-arrow-return-right mx-1"></i>不能連續兩晚守護相同對象<br>
-<i class="bi bi-arrow-return-right mx-1"></i>守護僅對當夜狼人刀死的對象有效<br>
-<br>
-<p class="fs-7 fw-light">
-<span class="under-line">特殊案例：</span><br>
-<i class="bi bi-dot"></i>若是守護對象同時被女巫的解藥拯救，該玩家仍然會出局。<br>
-</p>`,
-    magician: `<i class="bi bi-caret-right-fill"></i>每晚可以交換兩名玩家的號碼，當天夜晚所有發生的事情都會交換<br>
-<i class="bi bi-arrow-return-right mx-1"></i>可以選擇不使用技能<br>
-<i class="bi bi-arrow-return-right mx-1"></i>效力僅限夜晚<br>
-<i class="bi bi-arrow-return-right mx-1"></i>整場遊戲一個玩家只能被換一次<br>
-<br>
-<p class="fs-7 fw-light">
-<span class="under-line">舉例說明：</span><br>
-交換 (1號平民)<i class="bi bi-arrow-left-right"></i>(5號狼人)<br>
-<i class="bi bi-dot"></i>預言家查1號：主持人會給狼人手勢<br>
-<i class="bi bi-dot"></i>女巫毒1號：隔天5號出局<br>
-<i class="bi bi-dot"></i>獵人夜晚被刀死，天亮開槍屬於【夜槍】：打1號：5號會出局<br>
-<br>
-<span class="under-line">效力僅限夜晚</span><br>
-<i class="bi bi-dot"></i>承上情況，狼美人睡1號：<br>
-<i class="bi bi-dot"></i>若當夜狼美人出局，會帶走5號<br>
-<i class="bi bi-dot"></i>若是白天狼美人遭投票出局，帶走的就是原本的1號<br>
-</p>`,
-    villagers: `<i class="bi bi-caret-right-fill"></i>努力找出誰是狼人，幫助好人陣營獲勝<br>`,
+    werewolvesKing: [
+        "> 可自刀 / 可自爆",
+        "> 出局後可以帶一名玩家出局",
+        "- 被女巫毒死和騎士查驗無法使用技能",
+        "# 舉例說明：",
+        "* 夜晚自刀，可以使用技能",
+        "* 被獵人開槍，可以使用技能",
+        "* 被女巫毒死，主持人僅會公布出局，不會告知使用技能。",
+        "* 狼王自爆後可否帶人，依照玩家們自行決定的規則。",
+    ],
+    whiteWolfKing: [
+        "> 可自刀 / 可自爆",
+        "> 自爆後可以帶一名玩家出局",
+        "- 遭帶出局的玩家沒有遺言",
+    ],
+    ghostRider: [
+        "> 不可自刀 / 不可自爆",
+        "> (一次性)夜晚技能反傷",
+        "> (不限次數)夜晚任何方式都不會出局",
+        "# 舉例說明：",
+        "# (一次性)夜間技能反傷",
+        "* 夜中，第一次被守衛守護，守衛出局",
+        "* 夜中，第一次被女巫用毒，女巫出局",
+        "* 夜中，第一次被預言家查驗，預言家出局",
+        "# (不限次數)夜晚任何方式都不會出局",
+        "* 被女巫用毒，不會出局",
+        "* 獵人夜晚被狼殺，天亮後開的槍屬於【夜槍】，夜槍打中惡靈騎士，不會出局",
+    ],
+    wolfBeauty: [
+        "> 不可自刀 / 不可自爆",
+        "> 每晚可誘惑一名對象，狼美人出局的時候，該對象也會出局",
+        "- 被騎士查驗無法使用技能",
+        "- 不可連續兩晚誘惑相同玩家",
+        "- 被誘惑的玩家會先出局",
+        "# 舉例說明：",
+        "# 除了騎士查驗之外都有技能",
+        "* 被女巫用毒",
+        "* 被獵人開槍",
+        "* 被投票出局",
+        "* 狼美人與誘惑對象皆會一起出局",
+        "# 被誘惑的玩家會先出局",
+        "* 場上僅剩下 1狼(狼美)1神1民",
+        "* 狼美誘惑了平民",
+        "* 狼美被投票出局，民先死，故狼人會獲勝",
+    ],
+    werewolves: [
+        "> 可自刀 / 可自爆",
+        "> 自爆(公開身份)，停止所有發言直接進入黑夜",
+    ],
+    seer: [
+        "> 每晚可以查驗一名玩家所屬陣營",
+        "# 主持人會以手勢告知",
+        "* 👍 代表好人",
+        "* 👎 代表狼人",
+    ],
+    witch: [
+        "> 夜晚可使用毒藥或是解藥",
+        "- 解藥僅能救狼人刀死的對象",
+        "- 整場遊戲解藥毒藥各只有一瓶",
+        "# 特殊案例：",
+        "* 若是解藥拯救對象與守衛當夜守護對象相同，該玩家仍然會出局。",
+        "* 使用完解藥後主持人不再告知當夜被狼殺死的對象。",
+        "* 女巫可否自救，依照玩家們自行決定的規則。",
+    ],
+    hunter: [
+        "> 出局後可以帶一名玩家出局",
+        "- 可以選擇不使用技能",
+        "- 被女巫毒死和狼美人睡死無法使用技能",
+    ],
+    knight: [
+        "> 白天發言階段可以公開自己的身份，查驗一名玩家隸屬陣營",
+        "* 若是狼人：該狼人玩家出局，直接進入黑夜。",
+        "* 若不是狼人：騎士出局。",
+    ],
+    guard: [
+        "> 每晚可以守護一名玩家免於狼刀殺",
+        "- 可以守護自己",
+        "- 可以選擇不使用技能",
+        "- 不能連續兩晚守護相同對象",
+        "- 守護僅對當夜狼人刀死的對象有效",
+        "# 特殊案例：",
+        "* 若是守護對象同時被女巫的解藥拯救，該玩家仍然會出局。",
+    ],
+    magician: [
+        "> 每晚可以交換兩名玩家的號碼，當天夜晚所有發生的事情都會交換",
+        "- 可以選擇不使用技能",
+        "- 效力僅限夜晚",
+        "- 整場遊戲一個玩家只能被換一次",
+        "# 舉例說明：",
+        "* 交換（1 號平民）和（5 號狼人）",
+        "* 預言家查1號：主持人會給狼人手勢",
+        "* 女巫毒1號：隔天5號出局",
+        "* 獵人夜晚被刀死，天亮開槍屬於【夜槍】：打1號：5號會出局",
+        "# 效力僅限夜晚",
+        "* 承上情況，狼美人睡1號：",
+        "* 若當夜狼美人出局，會帶走5號",
+        "* 若是白天狼美人遭投票出局，帶走的就是原本的1號",
+    ],
+    villagers: [
+        "> 努力找出誰是狼人，幫助好人陣營獲勝",
+    ],
 };
 
 const recommendedSetting = {
@@ -490,7 +472,7 @@ const recommendedSetting = {
     ],
     '12': [{
             'id': 'P12-A',
-            'title': '狼王 + 騎士',
+            'title': '狼王 + 騎士',
             'tips': '',
             'depiction': '',
             'countOfRole': {
@@ -507,7 +489,7 @@ const recommendedSetting = {
         {
             'id': 'P12-B',
 
-            'title': '狼王 + 魔術師',
+            'title': '狼王 + 魔術師',
             'tips': '',
             'depiction': '',
             'countOfRole': {
@@ -524,7 +506,7 @@ const recommendedSetting = {
         {
             'id': 'P12-C',
 
-            'title': '狼美人 + 騎士',
+            'title': '狼美人 + 騎士',
             'tips': '',
             'depiction': '',
             'countOfRole': {
@@ -541,7 +523,7 @@ const recommendedSetting = {
         {
             'id': 'P12-D',
 
-            'title': '惡靈騎士',
+            'title': '惡靈騎士',
             'tips': '',
             'depiction': '',
             'countOfRole': {
@@ -559,7 +541,7 @@ const recommendedSetting = {
     '13': [{
             'id': 'P13-A',
 
-            'title': '狼王白狼王 + 騎士',
+            'title': '狼王白狼王 + 騎士',
             'tips': '',
             'depiction': '',
             'countOfRole': {
@@ -576,7 +558,7 @@ const recommendedSetting = {
         },
         {
             'id': 'P13-B',
-            'title': '狼美狼王 + 魔術師',
+            'title': '狼美狼王 + 魔術師',
             'tips': '',
             'depiction': '',
             'countOfRole': {
@@ -593,7 +575,7 @@ const recommendedSetting = {
         },
         {
             'id': 'P13-C',
-            'title': '惡靈騎士 + 狼王',
+            'title': '惡靈騎士 + 狼王',
             'tips': '',
             'depiction': '',
             'countOfRole': {
@@ -609,7 +591,7 @@ const recommendedSetting = {
             'highLightRole': ['ghostRider', 'werewolvesKing', 'guard', 'knight'],
         },
         // {
-        //     'title': '誰是平民？',
+        //     'title': '誰是平民？',
         //     'tips': '',
         //     'depiction': '',
         //     'countOfRole': {
@@ -637,7 +619,7 @@ const recommendedSetting = {
     ],
     '14': [{
             'id': 'P14-A',
-            'title': '惡靈騎士 + 狼王',
+            'title': '惡靈騎士 + 狼王',
             'tips': '',
             'depiction': '',
             'countOfRole': {
@@ -655,7 +637,7 @@ const recommendedSetting = {
         },
         {
             'id': 'P14-B',
-            'title': '白狼王/狼王 + 騎士',
+            'title': '白狼王/狼王 + 騎士',
             'tips': '',
             'depiction': '',
             'countOfRole': {
@@ -673,7 +655,7 @@ const recommendedSetting = {
         },
         {
             'id': 'P14-C',
-            'title': '狼美狼王 + 魔術師',
+            'title': '狼美狼王 + 魔術師',
             'tips': '',
             'depiction': '',
             'countOfRole': {
@@ -690,7 +672,7 @@ const recommendedSetting = {
             'highLightRole': ['werewolvesKing', 'wolfBeauty', 'magician'],
         },
         // {
-        //     'title': '誰是平民？',
+        //     'title': '誰是平民？',
         //     'tips': '',
         //     'depiction': '',
         //     'countOfRole': {

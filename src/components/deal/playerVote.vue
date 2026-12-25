@@ -2,13 +2,13 @@
 	<div class="deal-overlay">
 		<div class="deal-content vote" :class="{'with-memo': isMemoOpen}">
 			<div class="deal-vote-top">
-				<top-bar title="投票" @back="close"></top-bar>
+				<top-bar :title="$t('投票')" @back="close"></top-bar>
 				<round-tabs
 					v-if="state"
 					:state="state"
 					:round="round"
 					:done="lockedRounds"
-					done-text="你已經投過"
+					:done-text="$t('你已經投過')"
 					@choose="tryChoose"
 				></round-tabs>
 			</div>
@@ -16,11 +16,11 @@
 				<!-- 自己固定在正下方，其他人順時針排，跟坐在桌邊看到的一樣 -->
 				<div class="deal-table vote" :class="{named: hasNames, many: playerNum > 12}">
 					<div class="deal-table-center" aria-live="polite">
-						<span>{{ target === 0 ? "這一輪" : "投給" }}</span>
-						<b>{{ target === null ? "？" : target === 0 ? "棄" : target }}</b>
-						<span v-if="target === 0">票</span>
+						<span>{{ target === 0 ? $t("這一輪") : $t("投給") }}</span>
+						<b>{{ target === null ? $t("？") : target === 0 ? $t("棄#中間的字") : target }}</b>
+						<span v-if="target === 0">{{ $t("票#棄票的票") }}</span>
 						<span v-else class="deal-table-name" :class="{long: nameOf(target).length > 4}">{{
-							nameOf(target) && `（${nameOf(target)}）`
+							nameOf(target) && $t('（{text}）', {text: nameOf(target)})
 						}}</span>
 					</div>
 					<button
@@ -29,7 +29,7 @@
 						type="button"
 						:style="seatStyle(i)"
 						:class="{me: i == number}"
-						:aria-label="`${i} 號${nameOf(i) && `，${nameOf(i)}`}${i == number ? '，你' : ''}${i == state.sheriff ? '，警長' : ''}`"
+						:aria-label="seatLabel(i, [nameOf(i), i == number && $t('你'), i == state.sheriff && $t('警長')])"
 						:aria-pressed="String(i === target)"
 						:disabled="isFixed"
 						@click="target = i"
@@ -38,7 +38,7 @@
 						><sheriff-star v-if="i == state.sheriff" corner></sheriff-star>
 					</button>
 				</div>
-				<div class="deal-vote-me" aria-hidden="true">你</div>
+				<div class="deal-vote-me" aria-hidden="true">{{ $t("你") }}</div>
 				<template v-if="mine === null">
 					<button
 						type="button"
@@ -47,31 +47,31 @@
 						:disabled="isFixed"
 						@click="target = 0"
 					>
-						棄票
+						{{ $t("棄票") }}
 					</button>
 					<div class="deal-legend">
-						<span v-if="state.sheriff"><sheriff-star></sheriff-star>警長</span><span><i class="viewed"></i>你選的</span>
+						<span v-if="state.sheriff"><sheriff-star></sheriff-star>{{ $t("警長") }}</span><span><i class="viewed"></i>{{ $t("你選的") }}</span>
 					</div>
 				</template>
 				<!-- 鎖定後就能等結果；出局的人不投，大家都鎖定後也看得到 -->
 				<template v-if="room.hasRecords && (mine !== null || current.closed)">
 					<vote-result
 						v-if="isOpened"
-						:title="name + (isTie ? ' ' : '') + '結果'"
+						:title="isTie ? $t('{name} 結果', {name: name}) : $t('{name}結果', {name: name})"
 						:round="current"
 						:sheriff="current.sheriff"
 						:number="number"
 					></vote-result>
 					<div v-else class="deal-open-result">
 						<button type="button" class="deal-btn" :disabled="!current.closed" @click="room.opened.push(round)">
-							展開投票結果
+							{{ $t("展開投票結果") }}
 							<svg aria-hidden="true" width="18" height="12" viewBox="0 0 18 12">
 								<path d="M2 2l7 7l7 -7" fill="none" stroke="currentColor" stroke-width="2.6" />
 							</svg>
 						</button>
 						<div role="status">
 							{{ status }}
-							<button v-if="isPaused" type="button" class="deal-link" @click="start">繼續更新</button>
+							<button v-if="isPaused" type="button" class="deal-link" @click="start">{{ $t("繼續更新") }}</button>
 						</div>
 					</div>
 				</template>
@@ -84,50 +84,50 @@
 				></vote-history>
 				<div class="deal-actions">
 					<button type="button" class="deal-memo-bar closed" aria-expanded="false" @click="isMemoOpen = true">
-						筆記區
+						{{ $t("筆記區") }}
 						<svg aria-hidden="true" width="18" height="12" viewBox="0 0 18 12">
 							<path d="M2 10l7 -7l7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
 						</svg>
 					</button>
 					<div v-if="mine !== null" class="deal-pair">
 						<button type="button" class="deal-btn dark strong" @click="isShowing = true">
-							{{ shown.indexOf(round) >= 0 ? "再亮一次號碼" : "亮出號碼" }}
+							{{ shown.indexOf(round) >= 0 ? $t("再亮一次號碼") : $t("亮出號碼") }}
 						</button>
 						<button v-if="next" type="button" class="deal-btn" :class="{'dark strong': !isOpened}" @click="choose(next)">
-							平票，再投一次
+							{{ $t("平票，再投一次") }}
 						</button>
 					</div>
-					<button v-else type="button" class="deal-btn" :disabled="target === null" @click="asking = 'lock'">鎖定</button>
+					<button v-else type="button" class="deal-btn" :disabled="target === null" @click="asking = 'lock'">{{ $t("鎖定") }}</button>
 				</div>
 			</template>
-			<div v-else class="deal-note center" role="status">讀取中…</div>
+			<div v-else class="deal-note center" role="status">{{ $t("讀取中…") }}</div>
 		</div>
 
 		<memo-sheet v-if="state && isMemoOpen" ref="memo" :code="code" @close="isMemoOpen = false">
-			<button v-if="mine === null" type="button" class="deal-btn" :disabled="target === null" @click="lockFromMemo">鎖定</button>
+			<button v-if="mine === null" type="button" class="deal-btn" :disabled="target === null" @click="lockFromMemo">{{ $t("鎖定") }}</button>
 		</memo-sheet>
 
 		<confirm-dialog
 			v-if="asking == 'lock'"
 			:title="question"
-			ok-text="鎖定"
-			cancel-text="再想一下"
+			:subtitle="target > 0 && nameOf(target) ? $t('（{text}）', {text: nameOf(target)}) : ''"
+			:ok-text="$t('鎖定')"
+			:cancel-text="$t('再想一下')"
 			@ok="lock"
 			@cancel="asking = ''"
 		>
-			<b class="deal-lock-warn">鎖定後就不能改了</b>
+			<b class="deal-lock-warn">{{ $t("鎖定後就不能改了") }}</b>
 		</confirm-dialog>
 		<!-- 只是提醒，還是可以先投後面的 -->
 		<confirm-dialog
 			v-if="asking == 'early'"
-			:title="`${name}還沒投完`"
-			:ok-text="`留在${name}`"
-			:second-text="`先投${roundName(wanted)}`"
+			:title="$t('{name}還沒投完', {name: name})"
+			:text="earlyText"
+			:ok-text="$t('留在{name}', {name: name})"
+			:second-text="$t('先投{name}', {name: roundName(wanted)})"
 			@ok="asking = ''"
 			@second="choose(wanted)"
-		>
-			{{ mine === null ? "你還沒鎖定" : `${current.waiting.join("、")} 號還沒鎖定` }}<br />確定要先投{{ roundName(wanted) }}嗎？
-		</confirm-dialog>
+		></confirm-dialog>
 		<vote-locked
 			v-if="isWaiting"
 			ref="waiting"
@@ -155,6 +155,7 @@
 </template>
 
 <script>
+import {listText, t} from "@/assets/js/i18n.js";
 import overlay from "@/assets/js/overlay.js";
 import topBar from "@/components/deal/topBar.vue";
 import memoSheet from "@/components/deal/memoSheet.vue";
@@ -165,7 +166,7 @@ import voteLocked from "@/components/deal/voteLocked.vue";
 import voteShow from "@/components/deal/voteShow.vue";
 import voteResult from "@/components/deal/voteResult.vue";
 import voteHistory from "@/components/deal/voteHistory.vue";
-import {currentRound, findRound, nextTry, parseRound, roundName} from "@/assets/js/voting.js";
+import {currentRound, findRound, nextTry, parseRound, roundName, seatLabel} from "@/assets/js/voting.js";
 
 const REFRESH_MS = 4000;
 // 沒有人正在投票時慢一點，省流量
@@ -220,12 +221,12 @@ export default {
 		},
 		status: function() {
 			if (this.current.unsent) {
-				return this.state.isOffline ? "沒有訊號，先存在你的手機\n連上後會自動送出" : "送出中…";
+				return this.state.isOffline ? t("沒有訊號，先存在你的手機\n連上後會自動送出") : t("送出中…");
 			}
 			if (this.current.waiting.length == 0) {
-				return "大家都鎖定了";
+				return t("大家都鎖定了");
 			}
-			return `還沒鎖定：${this.current.waiting.join("、")} 號`;
+			return t("還沒鎖定：{list} 號", {list: listText(this.current.waiting)});
 		},
 		isTie: function() {
 			return parseRound(this.round).times > 0;
@@ -241,11 +242,17 @@ export default {
 			return _.some(this.state.names);
 		},
 		question: function() {
-			if (this.target === 0) {
-				return `${this.name}，棄票？`;
-			}
-			var player = this.nameOf(this.target);
-			return `${this.name}，投給 ${this.target} 號${player && `\n（${player}）`}？`;
+			return this.target === 0
+				? t("{name}，棄票？", {name: this.name})
+				: t("{name}，投給 {n} 號？", {name: this.name, n: this.target});
+		},
+		earlyText: function() {
+			var list = listText(this.current.waiting);
+			return (
+				(this.mine === null ? t("你還沒鎖定") : t("{list} 號還沒鎖定", {list: list})) +
+				"\n" +
+				t("確定要先投{name}嗎？", {name: roundName(this.wanted)})
+			);
 		},
 		lockedRounds: function() {
 			return this.state.rounds.filter((round) => round.mine !== null).map((round) => round.id);
@@ -262,6 +269,7 @@ export default {
 	},
 	methods: {
 		roundName: roundName,
+		seatLabel: seatLabel,
 		// 沒填暱稱就是空字串
 		nameOf: function(i) {
 			return (this.state.names || [])[i - 1] || "";

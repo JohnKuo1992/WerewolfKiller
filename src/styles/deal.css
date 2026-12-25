@@ -1,5 +1,82 @@
 /* 發牌流程：設定、主持人的 QR code、玩家入座與看牌 */
 
+/* 基本樣式 */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+:root {
+    --sans: "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei", sans-serif;
+}
+
+:root:lang(zh-Hans) {
+    --sans: "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+}
+
+:root:lang(ja) {
+    --sans: "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", sans-serif;
+}
+
+:root:lang(ko) {
+    --sans: "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", sans-serif;
+}
+
+:root:lang(en),
+:root:lang(th) {
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Thai", sans-serif;
+}
+
+body {
+    margin: 0;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+p,
+ol,
+ul {
+    margin: 0;
+}
+
+h1,
+h2 {
+    font-weight: 500;
+    line-height: 1.2;
+}
+
+img,
+svg {
+    vertical-align: middle;
+}
+
+button:not(:disabled) {
+    cursor: pointer;
+}
+
+label {
+    display: inline-block;
+}
+
+textarea {
+    resize: vertical;
+}
+
+table {
+    border-collapse: collapse;
+}
+
+th {
+    text-align: inherit;
+}
+
+small {
+    font-size: 0.875em;
+}
+
 .deal-page {
     --bg: #3b0b0f;
     /* 電腦上，手機寬度以外的兩側 */
@@ -17,7 +94,7 @@
     min-height: 100dvh;
     background: var(--outside);
     color: var(--text);
-    font-family: "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei", sans-serif;
+    font-family: var(--sans);
     font-size: 16px;
     letter-spacing: 0;
     line-height: 1.45;
@@ -63,7 +140,7 @@
 .deal-sheet h2,
 .deal-hero h1,
 .deal-card-face h1 {
-    font-family: "Noto Serif TC", "Songti TC", serif;
+    font-family: "WKAP Title", "Songti TC", serif;
     font-weight: 900;
 }
 
@@ -549,7 +626,7 @@
 }
 
 .deal-death h2 {
-    font-family: "Noto Serif TC", "Songti TC", serif;
+    font-family: "WKAP Title", "Songti TC", serif;
     font-size: 26px;
     font-weight: 900;
     text-align: center;
@@ -1170,7 +1247,7 @@
 }
 
 .deal-pad h2 {
-    font-family: "Noto Serif TC", "Songti TC", serif;
+    font-family: "WKAP Title", "Songti TC", serif;
     font-size: 28px;
     font-weight: 900;
 }
@@ -1277,10 +1354,6 @@
 }
 
 /* 投票 */
-.deal-dialog h2 {
-    white-space: pre-line;
-}
-
 .deal-content.vote {
     --top: 28px;
     padding-top: var(--top);
@@ -2667,4 +2740,95 @@
         width: 34px;
         font-size: 24px;
     }
+}
+
+/* 標題第二行的暱稱、贊助 */
+.deal-dialog-name {
+    display: block;
+    font-family: var(--sans);
+    font-size: 0.8em;
+    font-weight: 700;
+}
+
+.deal-dialog-text {
+    white-space: pre-line;
+}
+
+.deal-donate {
+    display: block;
+    color: inherit;
+    text-align: center;
+    text-decoration: none;
+}
+
+.deal-donate img {
+    max-width: 200px;
+    border-radius: 12px;
+}
+
+/* 角色介紹 */
+.deal-intro-text .main::before {
+    content: "▸ ";
+}
+
+.deal-intro-text .detail {
+    padding-left: 1.2em;
+    color: var(--muted);
+}
+
+.deal-intro-text .head {
+    margin-top: 8px;
+    font-weight: 700;
+}
+
+.deal-intro-text .example {
+    padding-left: 1em;
+    text-indent: -1em;
+}
+
+.deal-intro-text .example::before {
+    content: "・";
+}
+
+/* 其他語言的字比較長：標題縮小才不會蓋到月亮，斷行盡量平均 */
+:root:lang(en) .deal-hero h1 {
+    font-size: 33px;
+}
+
+:root:lang(th) .deal-hero h1 {
+    font-size: 26px;
+    line-height: 1.4;
+}
+
+:root:lang(ko) .deal-hero h1 {
+    font-size: 36px;
+}
+
+:root:lang(ko) .deal-page {
+    word-break: keep-all;
+}
+
+:root:not(:lang(zh)) .deal-page h1,
+:root:not(:lang(zh)) .deal-page h2,
+:root:not(:lang(zh)) .deal-note,
+:root:not(:lang(zh)) .deal-dialog-text {
+    text-wrap: balance;
+}
+
+/* 英文和泰文的角色名稱最長，全部身份頁放小一點，還放不下就換行 */
+:root:lang(en) .deal-role-name,
+:root:lang(th) .deal-role-name {
+    font-size: 16px;
+    line-height: 1.2;
+}
+
+:root:lang(en) .reading .deal-role-name,
+:root:lang(th) .reading .deal-role-name {
+    font-size: 14px;
+}
+
+:root:lang(en) .deal-role-name > span:first-child,
+:root:lang(th) .deal-role-name > span:first-child {
+    white-space: normal;
+    line-height: 1.15;
 }

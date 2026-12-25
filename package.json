@@ -6,7 +6,9 @@
     "scripts": {
         "build": "NODE_ENV=production webpack",
         "dev-build": "NODE_ENV=development webpack",
-        "dev": "webpack serve"
+        "dev": "webpack serve",
+        "check-lang": "node tools/check-lang.js",
+        "make-fonts": "node tools/make-fonts.js"
     },
     "repository": {
         "type": "git",
@@ -52,9 +54,8 @@
         "bootstrap": "^5.2.0",
         "bootstrap-icons": "^1.9.1",
         "core-js": "^3.16.2",
-        "jquery": "^3.6.0",
-        "jquery.qrcode": "^1.0.3",
         "lodash": "^4.17.21",
+        "qrcode-generator": "^2.0.4",
         "regenerator-runtime": "^0.13.11",
         "vue": "^2.6.14",
         "vue-router": "^3.5.2"

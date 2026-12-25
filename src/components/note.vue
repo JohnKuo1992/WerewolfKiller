@@ -99,6 +99,9 @@
 </template>
 
 <script>
+import "bootstrap/dist/css/bootstrap.min.css";
+import "bootstrap-icons/font/bootstrap-icons.css";
+import "@/styles/custom.css";
 import setPlayerModal from "@/components/note/setPlayerModal.vue";
 import voteModal from "@/components/note/voteModal.vue";
 import editNoteModal from "@/components/note/editNoteModal.vue";

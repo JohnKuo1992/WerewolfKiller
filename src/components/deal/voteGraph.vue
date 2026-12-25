@@ -4,7 +4,7 @@
 		class="deal-graph"
 		:viewBox="`0 ${top} 350 ${bottom - top}`"
 		role="group"
-		aria-label="誰投給誰的連線圖"
+		:aria-label="$t('誰投給誰的連線圖')"
 		@click="focus = 0"
 	>
 		<defs>
@@ -65,12 +65,16 @@
 </template>
 
 <script>
-import {STAR} from "@/assets/js/voting.js";
+import {listText, t} from "@/assets/js/i18n.js";
+import {seatLabel, STAR} from "@/assets/js/voting.js";
 
 const CENTER = {x: 175, y: 190};
 const RING = {x: 116, y: 136};
 // 每位被投的人一種顏色，前幾種差最多
 const COLORS = ["#f4d77a", "#ff9a76", "#c9b8ff", "#9fd4ea", "#9fdf9a", "#ff9fce", "#d8b08c", "#e8e8e8"];
+
+// 16px 的字大概多寬
+const widthOf = (char) => (/[\u2e80-\uffff]/.test(char) ? 16 : 9);
 
 export default {
 	props: {
@@ -170,37 +174,46 @@ export default {
 			var isDead = (this.round.dead || []).indexOf(number) >= 0;
 			var voters = this.voters[number] || [];
 			var kind = target > 0 ? "voted" : target === 0 ? "none" : isDead ? "dead" : "waiting";
-			var did = {voted: `投給 ${target} 號`, none: "棄票", dead: "出局", waiting: "沒投"}[kind];
+			var did = {
+				voted: t("投給 {n} 號", {n: target}),
+				none: t("棄票"),
+				dead: t("出局"),
+				waiting: t("沒投"),
+			}[kind];
 			return Object.assign(this.place(number, 0), {
 				number: number,
 				r: this.radius(number),
 				kind: kind,
 				color: this.colors[target],
 				texts: this.drawTexts(number, isMe, voters),
-				label:
-					`${number} 號${isMe ? "，你" : ""}${number == this.sheriff ? "，警長" : ""}，${did}` +
-					(voters.length > 0 ? `，得到 ${voters.length} 票：${voters.join("、")} 號` : ""),
+				label: seatLabel(number, [
+					isMe && t("你"),
+					number == this.sheriff && t("警長"),
+					did,
+					voters.length > 0 && t("得到 {n} 票：{list} 號", {n: voters.length, list: listText(voters)}),
+				]),
 			});
 		},
 		// 圓圈外側的字：你、幾票、幾號投的；左右兩邊比較窄，每行少放一點
 		drawTexts: function(number, isMe, voters) {
 			var sin = Math.abs(Math.sin(this.angle(number)));
 			var cos = Math.abs(Math.cos(this.angle(number)));
-			var texts = isMe ? [{value: "你", height: 17}] : [];
+			var texts = isMe ? [{value: t("你"), height: 17}] : [];
 			if (voters.length > 0) {
-				texts.push({value: `${voters.length} 票`, height: isMe ? 24 : 17});
+				texts.push({value: t("{n} 票#連線圖上", {n: voters.length}), height: isMe ? 24 : 17});
 				var rows = _.chunk(voters, sin > 0.95 ? 2 : cos > 0.95 ? 6 : 4);
 				rows.forEach((row, i) => {
-					var value = (i == 0 ? "（" : "") + row.join("、") + (i == rows.length - 1 ? "）" : "、");
+					var value = (i == 0 ? t("（") : "") + listText(row) + (i == rows.length - 1 ? t("）") : t("、"));
 					texts.push({value: value, height: 10, isSmall: true});
 				});
 			}
 			var height = _.sumBy(texts, "height");
-			var width = Math.min(42, Math.max(0, ...texts.map((text) => text.value.length * (text.isSmall ? 6.4 : 14.4))));
+			var full = Math.max(0, ...texts.map((text) => _.sumBy(text.value, widthOf) * (text.isSmall ? 0.5 : 1)));
+			var width = Math.min(42, full);
 			var place = this.place(number, this.radius(number) + 4 + (width / 2) * sin + (height / 2) * cos);
 			var y = place.y - height / 2;
 			// 十幾票時字比較寬，不要超出左右兩邊
-			var x = _.clamp(place.x, 3 + width / 2, 347 - width / 2);
+			var x = _.clamp(place.x, 3 + full / 2, 347 - full / 2);
 			return texts.map((text) => {
 				y += text.height;
 				return {value: text.value, isSmall: text.isSmall, x: x, y: _.round(y - (text.isSmall ? 2.2 : 3.7), 1)};

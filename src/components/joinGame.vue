@@ -1,24 +1,24 @@
 <template>
 	<div class="deal-page" :class="{looking: isLooking}">
 		<div v-if="playerNum == 0" class="deal-content">
-			<h1 class="deal-title">這個連結打不開</h1>
-			<div>連結可能不完整，請重新掃描主持人的 QR code。</div>
+			<h1 class="deal-title">{{ $t("這個連結打不開") }}</h1>
+			<div>{{ $t("連結可能不完整，請重新掃描主持人的 QR code。") }}</div>
 		</div>
 
 		<!-- 輸入 PIN 碼、選號碼 -->
 		<form v-else-if="step == 'join'" class="deal-content" @submit.prevent="submit">
-			<h1 class="deal-title">PIN 碼</h1>
-			<button type="button" class="deal-pin-input" :aria-label="`PIN 碼 ${pin}，點一下可以修改`" @click="openPad('')">
+			<h1 class="deal-title">{{ $t("PIN 碼") }}</h1>
+			<button type="button" class="deal-pin-input" :aria-label="$t('PIN 碼 {pin}，點一下可以修改', {pin: pin})" @click="openPad('')">
 				<span v-for="i in 4" :key="i">{{ pin[i - 1] }}</span>
 			</button>
-			<div class="deal-note">輸入錯了？點上面的數字可以修改</div>
-			<h2 class="deal-title center seat">你坐幾號？</h2>
-			<div v-if="viewed > 0" class="deal-small center">你已經看過 {{ viewed }} 號的牌，這一場不能再換號碼。</div>
-			<div v-else class="deal-small center">（請務必與左右玩家核對，再次確認清楚自己的號碼）</div>
+			<div class="deal-note">{{ $t("輸入錯了？點上面的數字可以修改") }}</div>
+			<h2 class="deal-title center seat">{{ $t("你坐幾號？") }}</h2>
+			<div v-if="viewed > 0" class="deal-small center">{{ $t("你已經看過 {n} 號的牌，這一場不能再換號碼。", {n: viewed}) }}</div>
+			<div v-else class="deal-small center">{{ $t("（請務必與左右玩家核對，再次確認清楚自己的號碼）") }}</div>
 			<div class="deal-table">
 				<div class="deal-table-center" aria-hidden="true">
-					<b>{{ number || "？" }}</b
-					>號玩家
+					<b>{{ number || $t("？") }}</b
+					>{{ $t("號玩家") }}
 				</div>
 				<button
 					v-for="i in playerNum"
@@ -26,7 +26,7 @@
 					type="button"
 					:style="seatStyle(i)"
 					:class="{taken: isTaken(i)}"
-					:aria-label="i + ' 號' + (isTaken(i) ? '，已經有人坐' : '')"
+					:aria-label="seatLabel(i, [isTaken(i) && $t('已經有人坐')])"
 					:aria-pressed="String(i == number)"
 					:disabled="viewed > 0 && i != viewed"
 					@click="pick(i)"
@@ -35,16 +35,16 @@
 				</button>
 			</div>
 			<div v-if="taken.length > 0 && viewed == 0" class="deal-legend">
-				<span><i class="seated"></i>可以選</span><span><i class="taken"></i>已經有人坐</span>
+				<span><i class="seated"></i>{{ $t("可以選") }}</span><span><i class="taken"></i>{{ $t("已經有人坐") }}</span>
 			</div>
 			<div ref="actions" class="deal-actions join">
 				<!-- 看過牌就固定了。不用 maxlength，否則注音打到一半會被截斷 -->
 				<label v-if="room.hasRecords && viewed == 0" class="deal-name-input" :class="{filled: name != ''}">
-					<span>你的暱稱</span>
+					<span>{{ $t("你的暱稱") }}</span>
 					<input
 						v-model="name"
 						type="text"
-						placeholder="不填也可以"
+						:placeholder="$t('不填也可以')"
 						autocomplete="off"
 						enterkeyhint="done"
 						@keydown.enter="finishName"
@@ -52,7 +52,7 @@
 					<small v-if="name != ''">{{ nameLength }} / {{ maxName }}</small>
 				</label>
 				<button type="submit" class="deal-btn" :disabled="!pin || number == 0 || isBusy">
-					{{ isBusy ? "入座中…" : "入座" }}
+					{{ isBusy ? $t("入座中…") : $t("入座") }}
 				</button>
 			</div>
 		</form>
@@ -60,12 +60,16 @@
 		<!-- 看牌：按住才看得到，放開就蓋回去 -->
 		<div v-else class="deal-content look">
 			<div class="deal-note center">
-				本場 PIN 碼 {{ pin }}<template v-if="isLooking">・{{ number }} 號玩家</template>
+				{{
+					isLooking
+						? $t("本場 PIN 碼 {pin}・{n} 號玩家", {pin: pin, n: number})
+						: $t("本場 PIN 碼 {pin}", {pin: pin})
+				}}
 			</div>
 			<div class="deal-card-area">
 				<div class="deal-card">
 					<div v-if="isLooking" class="deal-card-face" aria-live="polite">
-						<h1>{{ role.text }}</h1>
+						<h1>{{ $t(role.text) }}</h1>
 						<div>{{ campOf(role.id).name }}</div>
 						<div>{{ firstLine(role.id) }}</div>
 					</div>
@@ -73,12 +77,12 @@
 						<svg aria-hidden="true" class="deal-moon" viewBox="0 0 132 132">
 							<path fill="#f4d77a" d="M66 0A66 66 0 1 0 122.600 100A58 58 0 1 1 66 0Z" />
 						</svg>
-						<div v-if="!isLooking" class="deal-card-number"><b>{{ number }}</b>你是 {{ number }} 號玩家</div>
+						<div v-if="!isLooking" class="deal-card-number"><b>{{ number }}</b>{{ $t("你是 {n} 號玩家", {n: number}) }}</div>
 					</div>
 				</div>
 			</div>
 			<div class="deal-actions still">
-				<button type="button" class="deal-link" @click="isShowIntro = true">查看所有角色介紹</button>
+				<button type="button" class="deal-link" @click="isShowIntro = true">{{ $t("查看所有角色介紹") }}</button>
 				<div class="deal-note center">{{ hint }}</div>
 				<button
 					type="button"
@@ -90,12 +94,12 @@
 					@blur="release"
 					@contextmenu.prevent
 				>
-					按住看牌
+					{{ $t("按住看牌") }}
 				</button>
 				<!-- 看過牌就不能換號碼，同一個位置改放投票和筆記區，按住的按鈕才不會移動 -->
 				<div class="deal-pair">
-					<button v-if="viewed == 0" type="button" class="deal-btn secondary" @click="step = 'join'">選錯號碼，返回</button>
-					<button v-if="viewed > 0" type="button" class="deal-btn secondary" @click="openVote">投票・筆記區</button>
+					<button v-if="viewed == 0" type="button" class="deal-btn secondary" @click="step = 'join'">{{ $t("選錯號碼，返回") }}</button>
+					<button v-if="viewed > 0" type="button" class="deal-btn secondary" @click="openVote">{{ $t("投票・筆記區") }}</button>
 				</div>
 			</div>
 		</div>
@@ -124,42 +128,40 @@
 			@done="checkPin"
 			@cancel="closePad"
 		>
-			<template v-if="padProblem == 'pin'">請再輸入一次。如果還是不對，<br />請重新掃描主持人的 QR code。</template>
-			<template v-else-if="padProblem == 'limit'">請等一分鐘，<br />再看主持人的手機輸入。</template>
-			<template v-else>PIN 碼在主持人的手機上</template>
+			{{ padText }}
 		</pin-pad>
 		<!-- 切到別的 App 再回來，或重新打開連結 -->
 		<confirm-dialog
 			v-if="problem == 'back'"
-			title="還是這一場嗎？"
-			ok-text="正確，繼續"
-			cancel-text="不是這一場"
+			:title="$t('還是這一場嗎？')"
+			:text="$t('看一下主持人的 PIN 碼一不一樣')"
+			:ok-text="$t('正確，繼續')"
+			:cancel-text="$t('不是這一場')"
 			@ok="comeBack"
 			@cancel="problem = 'rescan'"
 		>
-			看一下主持人的 PIN 碼一不一樣
 			<div class="deal-same-game">
-				<div><span>本場 PIN 碼</span><b>{{ pin }}</b></div>
 				<div>
-					<span>你是</span><b>{{ number }}<small> 號</small></b>
+					<span>{{ $t("本場 PIN 碼") }}</span
+					><b>{{ pin }}</b>
+				</div>
+				<div>
+					<span>{{ $t("你是") }}</span
+					><b
+						><small>{{ $t("#號碼前面") }}</small
+						>{{ number }}<small>{{ $t(" 號#號碼後面") }}</small></b
+					>
 				</div>
 			</div>
 		</confirm-dialog>
-		<confirm-dialog v-if="problem == 'rescan'" title="請重新掃碼" ok-text="回上一步" @ok="problem = 'back'">
-			請掃主持人畫面上的 QR code<br />就會加入新的一場
-		</confirm-dialog>
-		<confirm-dialog v-if="problem == 'taken'" :title="`${wanted} 號已經有人坐了`" ok-text="重新選號碼" @ok="problem = ''">
-			請再確認一次自己的號碼。<br />如果你真的是 {{ wanted }} 號，<br />請主持人釋放這個座位。
-		</confirm-dialog>
-		<confirm-dialog v-if="problem == 'seat'" title="你的座位被釋放了" ok-text="重新選號碼" @ok="problem = ''">
-			主持人釋放了 {{ wanted }} 號。<br />請重新選自己的號碼。
-		</confirm-dialog>
-		<confirm-dialog v-if="problem == 'gone'" title="這一場已經結束" ok-text="知道了" @ok="problem = ''">
-			請重新掃描主持人的 QR code。
-		</confirm-dialog>
-		<confirm-dialog v-if="problem == 'offline'" title="連不上網路" ok-text="再試一次" @ok="tryAgain">
-			請連上網路再試一次。<template v-if="step == 'look'"><br />你的 {{ number }} 號座位會保留。</template>
-		</confirm-dialog>
+		<confirm-dialog
+			v-else-if="problem"
+			:key="problem"
+			:title="notice.title"
+			:text="notice.text"
+			:ok-text="notice.ok"
+			@ok="closeNotice"
+		></confirm-dialog>
 	</div>
 </template>
 
@@ -170,6 +172,8 @@ import confirmDialog from "@/components/deal/confirmDialog.vue";
 import playerVote from "@/components/deal/playerVote.vue";
 import pinPad from "@/components/deal/pinPad.vue";
 import {roleCard} from "@/assets/js/const.js";
+import {t} from "@/assets/js/i18n.js";
+import {seatLabel} from "@/assets/js/voting.js";
 import {campOf, firstLine} from "@/assets/js/roles.js";
 import {joinRoom, getName, saveName, getViewed, saveViewed, getSeat, saveSeat, forgetSeat, MAX_NAME} from "@/assets/js/room.js";
 
@@ -216,18 +220,53 @@ export default {
 		},
 		padTitle: function() {
 			if (this.padProblem) {
-				return this.padProblem == "pin" ? "PIN 碼不符" : "試太多次了";
+				return this.padProblem == "pin" ? t("PIN 碼不符") : t("試太多次了");
 			}
-			return this.pin ? "修改 PIN 碼" : "請輸入 PIN 碼";
+			return this.pin ? t("修改 PIN 碼") : t("請輸入 PIN 碼");
+		},
+		padText: function() {
+			if (this.padProblem == "pin") {
+				return t("請再輸入一次。如果還是不對，\n請重新掃描主持人的 QR code。");
+			}
+			return this.padProblem ? t("請等一分鐘，\n再看主持人的手機輸入。") : t("PIN 碼在主持人的手機上");
+		},
+		// 只有一個按鈕的視窗要寫什麼
+		notice: function() {
+			var values = {n: this.wanted};
+			return {
+				rescan: {
+					title: t("請重新掃碼"),
+					text: t("請掃主持人畫面上的 QR code\n就會加入新的一場"),
+					ok: t("回上一步"),
+				},
+				taken: {
+					title: t("{n} 號已經有人坐了", values),
+					text: t("請再確認一次自己的號碼。\n如果你真的是 {n} 號，\n請主持人釋放這個座位。", values),
+					ok: t("重新選號碼"),
+				},
+				seat: {
+					title: t("你的座位被釋放了"),
+					text: t("主持人釋放了 {n} 號。\n請重新選自己的號碼。", values),
+					ok: t("重新選號碼"),
+				},
+				gone: {title: t("這一場已經結束"), text: t("請重新掃描主持人的 QR code。"), ok: t("知道了")},
+				offline: {
+					title: t("連不上網路"),
+					text:
+						t("請連上網路再試一次。") +
+						(this.step == "look" ? "\n" + t("你的 {n} 號座位會保留。", {n: this.number}) : ""),
+					ok: t("再試一次"),
+				},
+			}[this.problem];
 		},
 		isLooking: function() {
 			return this.isHolding && this.role != null;
 		},
 		hint: function() {
 			if (!this.isHolding) {
-				return this.viewed > 0 ? "忘記身份可以再按住看一次" : "等主持人宣布後再看牌";
+				return this.viewed > 0 ? t("忘記身份可以再按住看一次") : t("等主持人宣布後再看牌");
 			}
-			return this.isLooking ? "放開手指，牌就蓋回去" : "翻牌中…";
+			return this.isLooking ? t("放開手指，牌就蓋回去") : t("翻牌中…");
 		},
 	},
 	watch: {
@@ -248,6 +287,7 @@ export default {
 		window.removeEventListener("pointercancel", this.release);
 	},
 	methods: {
+		seatLabel: seatLabel,
 		campOf: campOf,
 		firstLine: firstLine,
 		// 號碼圍成一圈，1 號在正上方，順時針排
@@ -413,9 +453,12 @@ export default {
 				// 只是更新有人坐的號碼，失敗沒關係，入座時還會再檢查
 			}
 		},
-		tryAgain: function() {
-			this.problem = "";
-			this.again();
+		closeNotice: function() {
+			var problem = this.problem;
+			this.problem = problem == "rescan" ? "back" : "";
+			if (problem == "offline") {
+				this.again();
+			}
 		},
 		submit: async function() {
 			if (!this.pin || this.number == 0 || this.isBusy) {

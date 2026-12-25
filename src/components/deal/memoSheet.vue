@@ -1,8 +1,8 @@
 <template>
 	<!-- 從下面展開的筆記區，上半部還是看得到、點得到投票桌 -->
-	<section class="deal-memo" :class="{typing: isTyping}" :style="place" aria-label="筆記區">
+	<section class="deal-memo" :class="{typing: isTyping}" :style="place" :aria-label="$t('筆記區')">
 		<button type="button" class="deal-memo-bar" aria-expanded="true" @click="close">
-			筆記區
+			{{ $t("筆記區") }}
 			<svg aria-hidden="true" width="18" height="12" viewBox="0 0 18 12">
 				<path d="M2 2l7 7l7 -7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
 			</svg>
@@ -10,8 +10,8 @@
 		<textarea
 			ref="text"
 			:value="text"
-			aria-label="筆記內容"
-			placeholder="點這裡開始寫"
+			:aria-label="$t('筆記內容')"
+			:placeholder="$t('點這裡開始寫')"
 			@input="save"
 			@focus="measure"
 			@blur="measure"

@@ -2,21 +2,21 @@
 	<div class="deal-overlay">
 		<div class="deal-content vote">
 			<div class="deal-vote-top">
-				<top-bar title="投票" @back="close"></top-bar>
+				<top-bar :title="$t('投票')" @back="close"></top-bar>
 				<round-tabs
 					v-if="state"
 					:state="state"
 					:round="round"
 					:done="doneRounds"
-					done-text="全部鎖定"
+					:done-text="$t('全部鎖定')"
 					@choose="choose"
 				></round-tabs>
 			</div>
 			<template v-if="state">
 				<div class="deal-seats-head">
-					<b>已鎖定 {{ current.locked.length }} / {{ total }}</b>
-					<button v-if="isPaused" type="button" class="deal-link" @click="start">繼續更新</button>
-					<span v-else class="deal-small">點號碼可以幫他解鎖</span>
+					<b>{{ $t("已鎖定 {n} / {total}", {n: current.locked.length, total: total}) }}</b>
+					<button v-if="isPaused" type="button" class="deal-link" @click="start">{{ $t("繼續更新") }}</button>
+					<span v-else class="deal-small">{{ $t("點號碼可以幫他解鎖") }}</span>
 				</div>
 				<div class="deal-ballots">
 					<button
@@ -25,7 +25,7 @@
 						type="button"
 						:class="ballotClass(i)"
 						:disabled="!isLocked(i)"
-						:aria-label="`${i} 號，${ballotText[ballotClass(i)]}${i == state.sheriff ? '，警長' : ''}`"
+						:aria-label="seatLabel(i, [ballotText[ballotClass(i)], i == state.sheriff && $t('警長')])"
 						@click="unlocking = i"
 					>
 						{{ i
@@ -41,44 +41,43 @@
 				<div class="deal-sheriff-row">
 					<sheriff-star></sheriff-star>
 					<b v-if="state.sheriff"
-						>警長 <span>{{ state.sheriff }} 號</span></b
+						>{{ $t("警長") }} <span>{{ $t("{n} 號", {n: state.sheriff}) }}</span></b
 					>
-					<b v-else>還沒有警長</b>
-					<button type="button" class="deal-link" @click="isPicking = true">{{ state.sheriff ? "更換" : "選擇" }}</button>
+					<b v-else>{{ $t("還沒有警長") }}</b>
+					<button type="button" class="deal-link" @click="isPicking = true">{{ state.sheriff ? $t("更換") : $t("選擇") }}</button>
 				</div>
 
 				<!-- 有人鎖定就直接出現，不用公布 -->
 				<vote-result
 					v-if="current.count > 0"
-					:title="current.closed ? '投票結果' : '目前結果'"
+					:title="current.closed ? $t('投票結果') : $t('目前結果')"
 					:round="current"
 					:sheriff="current.closed ? current.sheriff : state.sheriff"
 				></vote-result>
 				<div v-if="winner > 0 && (day > 0 || !state.sheriff)" class="deal-actions">
 					<button v-if="day == 0" type="button" class="deal-btn dark strong" @click="setSheriff(winner)">
-						{{ winner }} 號當警長
+						{{ $t("{n} 號當警長", {n: winner}) }}
 					</button>
 					<button v-else type="button" class="deal-btn dark strong" :disabled="isRecorded" @click="recordOut">
-						{{ isRecorded ? `已記錄 ${winner} 號出局` : `記錄 ${winner} 號出局` }}
+						{{ isRecorded ? $t("已記錄 {n} 號出局", {n: winner}) : $t("記錄 {n} 號出局", {n: winner}) }}
 					</button>
 				</div>
 			</template>
 			<template v-else>
-				<div class="deal-note center" role="status">{{ error || "讀取中…" }}</div>
-				<button v-if="error" type="button" class="deal-btn" @click="start">再試一次</button>
+				<div class="deal-note center" role="status">{{ error || $t("讀取中…") }}</div>
+				<button v-if="error" type="button" class="deal-btn" @click="start">{{ $t("再試一次") }}</button>
 			</template>
 		</div>
 
 		<confirm-dialog
 			v-if="unlocking > 0"
-			:title="`要幫 ${unlocking} 號解鎖嗎？`"
-			:ok-text="`解鎖 ${unlocking} 號`"
-			cancel-text="取消"
+			:title="$t('要幫 {n} 號解鎖嗎？', {n: unlocking})"
+			:text="$t('按錯時使用。解鎖後，他可以重新投票。')"
+			:ok-text="$t('解鎖 {n} 號', {n: unlocking})"
+			:cancel-text="$t('取消')"
 			@ok="unlock"
 			@cancel="unlocking = 0"
-		>
-			按錯時使用。解鎖後，他可以重新投票。
-		</confirm-dialog>
+		></confirm-dialog>
 		<sheriff-picker
 			v-if="isPicking"
 			:player-num="playerNum"
@@ -91,6 +90,7 @@
 </template>
 
 <script>
+import {t} from "@/assets/js/i18n.js";
 import overlay from "@/assets/js/overlay.js";
 import topBar from "@/components/deal/topBar.vue";
 import roundTabs from "@/components/deal/roundTabs.vue";
@@ -98,10 +98,9 @@ import voteResult from "@/components/deal/voteResult.vue";
 import confirmDialog from "@/components/deal/confirmDialog.vue";
 import sheriffStar from "@/components/deal/sheriffStar.vue";
 import sheriffPicker from "@/components/deal/sheriffPicker.vue";
-import {currentRound, findRound, parseRound, topOf} from "@/assets/js/voting.js";
+import {currentRound, findRound, parseRound, seatLabel, topOf} from "@/assets/js/voting.js";
 import {hostVotes} from "@/assets/js/room.js";
 
-const GONE = "這一場已經過期，請重新發牌";
 const REFRESH_MS = 4000;
 // 這麼久都沒人投票就先停
 const IDLE_MS = 10 * 60 * 1000;
@@ -140,7 +139,7 @@ export default {
 			return _.some(_.range(1, this.playerNum + 1), (i) => this.ballotClass(i) == "empty");
 		},
 		ballotText: function() {
-			return Object.assign({waiting: "還沒投", viewed: "已鎖定", dead: "出局"}, this.hasEmpty ? {empty: "沒人坐"} : {});
+			return Object.assign({waiting: t("還沒投"), viewed: t("已鎖定"), dead: t("出局")}, this.hasEmpty ? {empty: t("沒人坐")} : {});
 		},
 		total: function() {
 			return this.current.locked.length + this.waiting.length;
@@ -171,6 +170,7 @@ export default {
 		document.removeEventListener("visibilitychange", this.start);
 	},
 	methods: {
+		seatLabel: seatLabel,
 		choose: function(round) {
 			this.isChosen = true;
 			this.round = round;
@@ -203,7 +203,7 @@ export default {
 		},
 		planNext: function() {
 			clearTimeout(this.timer);
-			if (this.isLeft || this.error == GONE) {
+			if (this.isLeft || this.isGone) {
 				return;
 			}
 			if (Date.now() - this.lastChange > IDLE_MS) {
@@ -230,7 +230,8 @@ export default {
 				}
 				this.error = "";
 			} catch (e) {
-				this.error = e.message == "gone" ? GONE : "連不上網路，請再試一次";
+				this.isGone = e.message == "gone";
+				this.error = this.isGone ? t("這一場已經過期，請重新發牌") : t("連不上網路，請再試一次");
 			}
 		},
 		act: async function(action, data) {

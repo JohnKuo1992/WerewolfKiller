@@ -1,21 +1,21 @@
 <template>
 	<section class="deal-result deal-history">
 		<div class="deal-result-head">
-			<h2>投票歷程</h2>
-			<span class="deal-small">{{ isWide ? "左右滑看更多" : "號碼是他投給誰" }}</span>
+			<h2>{{ $t("投票歷程") }}</h2>
+			<span class="deal-small">{{ isWide ? $t("左右滑看更多") : $t("號碼是他投給誰") }}</span>
 		</div>
 		<!-- 一排是一位玩家，一欄是一輪；左邊的號碼固定不動 -->
 		<div ref="scroll" class="deal-history-scroll">
 			<table :class="{wide: isWide}">
 				<thead>
 					<tr>
-						<th aria-label="玩家"></th>
+						<th :aria-label="$t('玩家')"></th>
 						<th v-for="id in columns" :key="id" scope="col" :aria-label="roundName(id)">{{ shortName(id) }}</th>
 					</tr>
 				</thead>
 				<tbody>
 					<tr v-for="i in playerNum" :key="i" :class="{me: i == number}">
-						<th scope="row" :aria-label="`${i} 號${i == number ? '，你' : ''}${i == state.sheriff ? '，警長' : ''}`">
+						<th scope="row" :aria-label="seatLabel(i, [i == number && $t('你'), i == state.sheriff && $t('警長')])">
 							<span>{{ i }}<sheriff-star v-if="i == state.sheriff" corner></sheriff-star></span>
 						</th>
 						<td v-for="id in columns" :key="id" :class="cell(id, i).type">{{ cell(id, i).text }}</td>
@@ -28,7 +28,8 @@
 
 <script>
 import sheriffStar from "@/components/deal/sheriffStar.vue";
-import {findRound, isShown, listColumns, parseRound, roundName, tieName} from "@/assets/js/voting.js";
+import {t} from "@/assets/js/i18n.js";
+import {findRound, isShown, listColumns, parseRound, roundName, seatLabel, tieName} from "@/assets/js/voting.js";
 
 export default {
 	components: {sheriffStar},
@@ -63,6 +64,7 @@ export default {
 	},
 	methods: {
 		roundName: roundName,
+		seatLabel: seatLabel,
 		shortName: function(id) {
 			return parseRound(id).times > 0 ? tieName(id) : roundName(id);
 		},
@@ -76,9 +78,9 @@ export default {
 				return {type: "vote", text: vote};
 			}
 			if (vote === 0) {
-				return {type: "", text: "棄票"};
+				return {type: "", text: t("棄票")};
 			}
-			return (round.dead || []).indexOf(i) >= 0 ? {type: "dead", text: "出局"} : {type: "none", text: "–"};
+			return (round.dead || []).indexOf(i) >= 0 ? {type: "dead", text: t("出局")} : {type: "none", text: "–"};
 		},
 		showLatest: function() {
 			this.$nextTick(() => {

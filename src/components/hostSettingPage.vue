@@ -24,22 +24,22 @@
 					<path fill="#220508" d="M144 172L170 147L196 172H190V210H150V172ZM206 178L229 157L252 178H246V210H212V178Z" />
 					<path fill="#f4d77a" d="M164 182h11v13h-11zM224 187h9v10h-9z" />
 				</svg>
-				<h1>狼人殺</h1>
-				<div>輔助程式・wkap.fun</div>
+				<h1>{{ $t("狼人殺") }}</h1>
+				<div>{{ $t("輔助程式") }}・wkap.fun</div>
 			</header>
 
 			<div class="deal-players">
-				<b>幾個人玩？</b>
-				<button type="button" aria-label="減少人數" :disabled="playerNum <= 6" @click="setPlayerNum(playerNum - 1)">
+				<b>{{ $t("幾個人玩？") }}</b>
+				<button type="button" :aria-label="$t('減少人數')" :disabled="playerNum <= 6" @click="setPlayerNum(playerNum - 1)">
 					−
 				</button>
 				<span aria-live="polite">{{ playerNum }}</span>
-				<button type="button" aria-label="增加人數" :disabled="playerNum >= 15" @click="setPlayerNum(playerNum + 1)">
+				<button type="button" :aria-label="$t('增加人數')" :disabled="playerNum >= 15" @click="setPlayerNum(playerNum + 1)">
 					+
 				</button>
 			</div>
 
-			<h2 class="deal-subtitle">選一組常用的角色組合</h2>
+			<h2 class="deal-subtitle">{{ $t("選一組常用的角色組合") }}</h2>
 			<button
 				v-for="(setting, index) in choices"
 				:key="playerNum + '-' + index"
@@ -49,10 +49,10 @@
 				@click="chosen = setting"
 			>
 				<span class="deal-preset-text">
-					<b>{{ setting.title }}</b>
-					<span><i class="deal-dot wolves">狼</i>{{ listRoles(setting.countOfRole, "wolves") }}</span>
+					<b>{{ $t(setting.title) }}</b>
+					<span><i class="deal-dot wolves">{{ $t("狼#一個字") }}</i>{{ listRoles(setting.countOfRole, "wolves") }}</span>
 					<span v-if="listRoles(setting.countOfRole, 'priesthood')">
-						<i class="deal-dot priesthood">神</i>{{ listRoles(setting.countOfRole, "priesthood") }}
+						<i class="deal-dot priesthood">{{ $t("神#一個字") }}</i>{{ listRoles(setting.countOfRole, "priesthood") }}
 					</span>
 				</span>
 				<svg class="deal-check" aria-hidden="true" width="26" height="26" viewBox="0 0 26 26">
@@ -60,11 +60,11 @@
 					<path d="M8 13l4 4l7-8" />
 				</svg>
 			</button>
-			<button type="button" class="deal-btn secondary" @click="isPicking = true">自己挑角色</button>
+			<button type="button" class="deal-btn secondary" @click="isPicking = true">{{ $t("自己挑角色") }}</button>
 
 			<div class="deal-actions">
 				<button type="button" class="deal-btn" :disabled="isDealing" @click="submit(createRoom)">
-					{{ isDealing ? "發牌中…" : "發牌" }}
+					{{ isDealing ? $t("發牌中…") : $t("發牌") }}
 				</button>
 			</div>
 		</div>

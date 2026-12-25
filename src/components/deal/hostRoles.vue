@@ -2,9 +2,9 @@
 	<div class="deal-overlay">
 		<!-- 展開讀稿時上半是名單、下半是讀稿，各自滑動 -->
 		<div class="deal-content host-roles" :class="{reading: isReading}">
-			<top-bar title="全部身份" @back="close"></top-bar>
+			<top-bar :title="$t('全部身份')" @back="close"></top-bar>
 			<div class="deal-host-list">
-				<div class="deal-note center">本場 PIN 碼 {{ game.pin }}・請避開其他玩家</div>
+				<div class="deal-note center">{{ $t("本場 PIN 碼 {pin}・請避開其他玩家", {pin: game.pin}) }}</div>
 				<!-- 每一格長得一樣，只用細底線分陣營，避免旁邊的人瞄到 -->
 				<div class="deal-role-list" :style="{gridTemplateRows: `repeat(${Math.ceil(roles.length / 2)}, auto)`}">
 					<button
@@ -17,23 +17,23 @@
 					>
 						<b>{{ index + 1 }}</b>
 						<span class="deal-role-name">
-							<span :class="roleCard[roleID].position">{{ roleCard[roleID].text }}</span>
+							<span :class="roleCard[roleID].position">{{ $t(roleCard[roleID].text) }}</span>
 							<span v-if="names[index]" class="deal-role-player" :class="{long: names[index].length > 4}">{{
 								names[index]
 							}}</span>
 							<span v-if="deaths[index + 1]" class="deal-role-death">
-								<span>第 {{ deaths[index + 1].day }} 天{{ deaths[index + 1].cause ? "・" : "" }}</span
+								<span>{{ $t("第 {n} 天", {n: deaths[index + 1].day}) }}{{ deaths[index + 1].cause ? "・" : "" }}</span
 								><span v-if="deaths[index + 1].cause">{{ shortCause(deaths[index + 1].cause) }}</span
-								><span v-else>出局</span>
+								><span v-else>{{ $t("出局") }}</span>
 							</span>
 						</span>
-						<span v-if="deaths[index + 1]" class="deal-role-day">第{{ deaths[index + 1].day }}天</span>
+						<span v-if="deaths[index + 1]" class="deal-role-day">{{ $t("第{n}天", {n: deaths[index + 1].day}) }}</span>
 						<span v-else class="deal-small">{{ campOf(roleID).short }}</span>
 					</button>
 				</div>
 				<div class="center" role="status">
 					<b class="deal-alive">{{ aliveText }}</b>
-					<div class="deal-small">點號碼可以記錄出局</div>
+					<div class="deal-small">{{ $t("點號碼可以記錄出局") }}</div>
 				</div>
 			</div>
 			<host-script
@@ -51,14 +51,14 @@
 				<svg aria-hidden="true" width="20" height="17" viewBox="0 0 20 17">
 					<path :d="isReading ? 'M2 3h16l-8 11z' : 'M2 14h16L10 3z'" />
 				</svg>
-				<span>主持人參考讀稿</span>
-				<small aria-hidden="true">{{ isReading ? "收合" : "展開" }}</small>
+				<span>{{ $t("主持人參考讀稿") }}</span>
+				<small aria-hidden="true">{{ isReading ? $t("收合") : $t("展開") }}</small>
 			</button>
 		</div>
 
 		<death-sheet
 			v-if="editing > 0"
-			:title="`${editing} 號・${roleCard[roles[editing - 1]].text}`"
+			:title="$t('{n} 號・{role}', {n: editing, role: $t(roleCard[roles[editing - 1]].text)})"
 			:causes="causes"
 			:death="deaths[editing] || null"
 			:last-day="lastDay"
@@ -69,6 +69,7 @@
 </template>
 
 <script>
+import {t} from "@/assets/js/i18n.js";
 import overlay from "@/assets/js/overlay.js";
 import topBar from "@/components/deal/topBar.vue";
 import deathSheet from "@/components/deal/deathSheet.vue";
@@ -111,7 +112,12 @@ export default {
 		aliveText: function() {
 			var alive = this.roles.filter((roleID, index) => !this.deaths[index + 1]);
 			var camps = countCamps(_.countBy(alive));
-			return `存活 ${alive.length} 人：${camps.wolves} 狼・${camps.priesthood} 神・${camps.villagers} 民`;
+			return t("存活 {n} 人：{w} 狼・{g} 神・{v} 民", {
+				n: alive.length,
+				w: camps.wolves,
+				g: camps.priesthood,
+				v: camps.villagers,
+			});
 		},
 	},
 	methods: {

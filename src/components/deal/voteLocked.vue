@@ -7,13 +7,13 @@
 					<svg aria-hidden="true" width="16" height="14" viewBox="0 0 14 12">
 						<path d="M1 6l4 4l8-9" fill="none" stroke="currentColor" stroke-width="2.6" />
 					</svg>
-					你已鎖定
+					{{ $t("你已鎖定") }}
 				</div>
 				<!-- 平常藏起來，免得還沒喊 3、2、1 就被旁邊的人看到 -->
 				<button
 					type="button"
 					class="deal-link peek"
-					:aria-label="isPeeking ? voteText : '按住看我投給誰'"
+					:aria-label="isPeeking ? voteText : $t('按住看我投給誰')"
 					@pointerdown.prevent="isPeeking = true"
 					@keydown.space.prevent="isPeeking = true"
 					@keydown.enter.prevent="isPeeking = true"
@@ -21,15 +21,15 @@
 					@blur="isPeeking = false"
 					@contextmenu.prevent
 				>
-					{{ isPeeking ? voteText : "按住看我投給誰" }}
+					{{ isPeeking ? voteText : $t("按住看我投給誰") }}
 				</button>
 				<div class="deal-waiting-call">
-					{{ isReady ? "仔細聽，主持人喊" : "等主持人喊" }}
+					{{ isReady ? $t("仔細聽，主持人喊") : $t("等主持人喊") }}
 					<b>321</b>
 				</div>
 				<ol>
-					<li>點下面的「亮出號碼」</li>
-					<li>把手機轉過去給大家看</li>
+					<li>{{ $t("點下面的「亮出號碼」") }}</li>
+					<li>{{ $t("把手機轉過去給大家看") }}</li>
 				</ol>
 			</div>
 			<!-- 亮完按「收起來」會連同這一頁一起關掉，直接回到投票頁。還沒全部鎖定也能按 -->
@@ -41,7 +41,7 @@
 					</div>
 				</template>
 				<button type="button" class="deal-btn show" :class="{'dark strong': !isReady}" @click="isShowing = true">
-					亮出號碼
+					{{ $t("亮出號碼") }}
 				</button>
 			</div>
 		</div>
@@ -51,6 +51,7 @@
 
 <script>
 import awake from "@/assets/js/awake.js";
+import {listText, t} from "@/assets/js/i18n.js";
 import overlay from "@/assets/js/overlay.js";
 import topBar from "@/components/deal/topBar.vue";
 import voteShow from "@/components/deal/voteShow.vue";
@@ -77,7 +78,7 @@ export default {
 	},
 	computed: {
 		voteText: function() {
-			return this.target === 0 ? "你棄票" : `你投給 ${this.target} 號`;
+			return this.target === 0 ? t("你棄票") : t("你投給 {n} 號", {n: this.target});
 		},
 		// 大家都鎖定，或是連不上、看不到別人的時候，就亮起來
 		isReady: function() {
@@ -92,7 +93,11 @@ export default {
 				return this.status;
 			}
 			var total = this.shownNumbers.length - (this.round.dead || []).length;
-			return `已鎖定 ${total - waiting.length} / ${total}，等 ${waiting.join("、")} 號`;
+			return t("已鎖定 {n} / {total}，等 {list} 號", {
+				n: total - waiting.length,
+				total: total,
+				list: listText(waiting),
+			});
 		},
 	},
 	created: function() {

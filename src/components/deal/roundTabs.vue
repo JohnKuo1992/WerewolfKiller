@@ -7,7 +7,7 @@
 				:key="id"
 				type="button"
 				:aria-pressed="String(id == round)"
-				:aria-label="roundName(id) + (done.indexOf(id) >= 0 ? '，' + doneText : '')"
+				:aria-label="roundName(id) + (done.indexOf(id) >= 0 ? $t('，') + doneText : '')"
 				@click="$emit('choose', id)"
 			>
 				{{ times > 0 ? tieName(id) : roundName(id) }}

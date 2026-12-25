@@ -2,26 +2,34 @@
 import 'regenerator-runtime/runtime';
 import Vue from 'vue';
 import _ from 'lodash';
-import 'jquery.qrcode';
-import 'bootstrap/dist/css/bootstrap.min.css';
-require('bootstrap-icons/font/bootstrap-icons.css');
 
-import '@/styles/custom.css';
 import '@/styles/deal.css';
 import App from '@/App.vue';
 import router from '@/router/index.js'
+import {getLanguage, loadLanguage, t} from '@/assets/js/i18n.js';
+import {loadTitleFont} from '@/assets/js/titleFont.js';
+import {saveForOffline} from '@/assets/js/offline.js';
 
 Object.defineProperties(Vue.prototype, {
     '_': {
         value: _,
-    }
+    },
+    '$t': {
+        value: t,
+    },
 });
 
-var app = new Vue({
-    el: '#app',
-    components: {
-        App
-    },
-    template: '<App/>',
-    router,
-});
+async function start() {
+    await loadLanguage();
+    document.documentElement.lang = getLanguage();
+    document.title = t('狼人殺') + ' ' + t('輔助程式');
+    new Vue({
+        el: '#app',
+        render: (h) => h(App),
+        router,
+    });
+    await loadTitleFont();
+    saveForOffline();
+}
+
+start();

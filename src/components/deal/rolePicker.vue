@@ -2,13 +2,13 @@
 	<div class="deal-overlay">
 		<div class="deal-content picker">
 			<div class="deal-bar">
-				<button type="button" class="deal-back" aria-label="返回" @click="close">‹</button>
-				<h1 class="deal-title">自己挑角色</h1>
-				<button type="button" class="deal-link" @click="isShowIntro = true">角色介紹</button>
+				<button type="button" class="deal-back" :aria-label="$t('返回')" @click="close">‹</button>
+				<h1 class="deal-title">{{ $t("自己挑角色") }}</h1>
+				<button type="button" class="deal-link" @click="isShowIntro = true">{{ $t("角色介紹") }}</button>
 			</div>
 
 			<section>
-				<h2><span class="deal-dot wolves">狼</span>狼人陣營<small>（共{{ camps.wolves }}狼）</small></h2>
+				<h2><span class="deal-dot wolves">{{ $t("狼#一個字") }}</span>{{ $t("狼人陣營") }}<small>{{ $t("（共{n}狼）", {n: camps.wolves}) }}</small></h2>
 				<div class="deal-picks two">
 					<button
 						v-for="id in wolves"
@@ -19,21 +19,21 @@
 						:disabled="isFull && count[id] == 0"
 						@click="toggle(id)"
 					>
-						{{ roleCard[id].text }}
+						{{ $t(roleCard[id].text) }}
 					</button>
 				</div>
 				<div class="deal-pick-row" :class="{wolves: count.werewolves > 0}">
-					<b>狼人</b>
-					<button type="button" aria-label="減少狼人" :disabled="count.werewolves == 0" @click="count.werewolves--">
+					<b>{{ $t("狼人") }}</b>
+					<button type="button" :aria-label="$t('減少狼人')" :disabled="count.werewolves == 0" @click="count.werewolves--">
 						−
 					</button>
 					<span class="deal-pick-num" aria-live="polite">{{ count.werewolves }}</span>
-					<button type="button" aria-label="增加狼人" :disabled="isFull" @click="count.werewolves++">+</button>
+					<button type="button" :aria-label="$t('增加狼人')" :disabled="isFull" @click="count.werewolves++">+</button>
 				</div>
 			</section>
 
 			<section>
-				<h2><span class="deal-dot priesthood">神</span>好人陣營<small>（共{{ camps.priesthood }}神）</small></h2>
+				<h2><span class="deal-dot priesthood">{{ $t("神#一個字") }}</span>{{ $t("好人陣營") }}<small>{{ $t("（共{n}神）", {n: camps.priesthood}) }}</small></h2>
 				<div class="deal-picks">
 					<button
 						v-for="id in gods"
@@ -44,25 +44,32 @@
 						:disabled="isFull && count[id] == 0"
 						@click="toggle(id)"
 					>
-						{{ roleCard[id].text }}
+						{{ $t(roleCard[id].text) }}
 					</button>
 				</div>
 			</section>
 
 			<section>
-				<h2><span class="deal-dot villagers">民</span>平民<small>（共{{ villagers }}民）</small></h2>
+				<h2><span class="deal-dot villagers">{{ $t("民#一個字") }}</span>{{ $t("平民") }}<small>{{ $t("（共{n}民）", {n: villagers}) }}</small></h2>
 				<div class="deal-pick-row" :class="{villagers: villagers > 0}">
-					<b>平民 {{ villagers }} 人</b>
-					<span class="deal-small">剩下的名額自動補滿</span>
+					<b>{{ $t("平民 {n} 人", {n: villagers}) }}</b>
+					<span class="deal-small">{{ $t("剩下的名額自動補滿") }}</span>
 				</div>
 			</section>
 
 			<div class="deal-actions">
 				<div v-if="problem" class="deal-warn" role="status">{{ problem }}</div>
 				<div class="deal-sum">
-					{{ playerNum }} 人 = {{ camps.wolves }} 狼 + {{ camps.priesthood }} 神 + {{ villagers }} 民
+					{{
+						$t("{n} 人 = {w} 狼 + {g} 神 + {v} 民", {
+							n: playerNum,
+							w: camps.wolves,
+							g: camps.priesthood,
+							v: villagers,
+						})
+					}}
 				</div>
-				<button type="button" class="deal-btn" :disabled="!isPlayable" @click="use">用這組角色</button>
+				<button type="button" class="deal-btn" :disabled="!isPlayable" @click="use">{{ $t("用這組角色") }}</button>
 			</div>
 		</div>
 		<role-intro v-if="isShowIntro" :game-roles="gameRoles" @close="isShowIntro = false"></role-intro>
@@ -70,6 +77,7 @@
 </template>
 
 <script>
+import {t} from "@/assets/js/i18n.js";
 import overlay from "@/assets/js/overlay.js";
 import roleIntro from "@/components/deal/roleIntro.vue";
 import {roleCard} from "@/assets/js/const.js";
@@ -115,12 +123,12 @@ export default {
 		},
 		problem: function() {
 			if (this.camps.wolves == 0) {
-				return "至少要有 1 個狼人陣營的角色";
+				return t("至少要有 1 個狼人陣營的角色");
 			}
 			if (!this.isPlayable) {
-				return "至少要有 1 個好人陣營的角色";
+				return t("至少要有 1 個好人陣營的角色");
 			}
-			return this.camps.priesthood == 0 ? "提醒：這一場沒有神職" : "";
+			return this.camps.priesthood == 0 ? t("提醒：這一場沒有神職") : "";
 		},
 	},
 	methods: {
