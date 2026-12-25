@@ -383,9 +383,9 @@ export default {
 	async fetch(request, env) {
 		const url = new URL(request.url);
 		if (!url.pathname.startsWith("/api/")) {
-			// www 開頭的也導到主網址，記錄才會存在同一個地方（# 後面的房號瀏覽器會自己帶過去）
-			if (url.hostname.startsWith("www.")) {
-				return Response.redirect("https://" + url.host.slice(4) + url.pathname + url.search, 301);
+			// http 和 www 開頭的都導到主網址，座位才連得上，記錄也會存在同一個地方（# 後面的房號瀏覽器會自己帶過去）
+			if (url.protocol == "http:" || url.hostname.startsWith("www.")) {
+				return Response.redirect("https://" + url.hostname.replace(/^www\./, "") + url.pathname + url.search, 301);
 			}
 			return env.ASSETS ? env.ASSETS.fetch(request) : fail(404, "gone");
 		}
