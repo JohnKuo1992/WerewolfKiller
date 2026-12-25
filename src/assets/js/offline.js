@@ -1,6 +1,6 @@
 // 把這一頁用到的檔案存起來，之後沒有網路也打得開（src/sw.js）
 export async function saveForOffline() {
-	if (!navigator.serviceWorker) {
+	if (!navigator.serviceWorker || !import.meta.env.PROD) {
 		return;
 	}
 	try {
@@ -9,7 +9,7 @@ export async function saveForOffline() {
 		const files = performance
 			.getEntriesByType("resource")
 			.map((entry) => entry.name)
-			.filter((url) => url.startsWith(window.location.origin) && /\.(js|woff2)$/.test(url));
+			.filter((url) => url.startsWith(window.location.origin) && /\.(js|css|woff2)$/.test(url));
 		active.postMessage(Array.from(new Set(files)));
 	} catch (e) {
 		// 存不了也不影響使用

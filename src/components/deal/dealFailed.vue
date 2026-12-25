@@ -16,5 +16,6 @@ import confirmDialog from "@/components/deal/confirmDialog.vue";
 
 export default {
 	components: {confirmDialog},
+	emits: ["retry", "local", "cancel"],
 };
 </script>

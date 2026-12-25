@@ -45,8 +45,8 @@
 				:key="playerNum + '-' + index"
 				type="button"
 				class="deal-preset"
-				:aria-pressed="String(setting == chosen)"
-				@click="chosen = setting"
+				:aria-pressed="String(index == chosenIndex)"
+				@click="chosenIndex = index"
 			>
 				<span class="deal-preset-text">
 					<b>{{ $t(setting.title) }}</b>
@@ -86,6 +86,7 @@
 </template>
 
 <script>
+import * as _ from "lodash-es";
 import pageMenu from "@/components/deal/pageMenu.vue";
 import rolePicker from "@/components/deal/rolePicker.vue";
 import dealFailed from "@/components/deal/dealFailed.vue";
@@ -101,7 +102,8 @@ export default {
 			playerNum: 12,
 			// 自己挑的組合；沒有就是 null
 			custom: null,
-			chosen: recommendedSetting[12][0],
+			// 選了 choices 的第幾個，自己挑的排在最後
+			chosenIndex: 0,
 			isPicking: false,
 			isDealing: false,
 			isFailed: false,
@@ -110,6 +112,9 @@ export default {
 	computed: {
 		choices: function() {
 			return recommendedSetting[this.playerNum].concat(this.custom || []);
+		},
+		chosen: function() {
+			return this.choices[this.chosenIndex];
 		},
 		gameRoles: function() {
 			return _.keys(_.pickBy(this.chosen.countOfRole, (num) => num > 0));
@@ -120,12 +125,16 @@ export default {
 		createRoom: createRoom,
 		createLocalGame: createLocalGame,
 		setPlayerNum: function(num) {
-			var index = this.choices.indexOf(this.chosen);
-			var isCustom = this.chosen == this.custom;
+			var isCustom = this.chosenIndex == recommendedSetting[this.playerNum].length;
 			var presets = recommendedSetting[num];
+			var custom = this.custom && this.resize(this.custom, num);
+			if (isCustom) {
+				this.chosenIndex = custom ? presets.length : 0;
+			} else if (this.chosenIndex >= presets.length) {
+				this.chosenIndex = 0;
+			}
+			this.custom = custom;
 			this.playerNum = num;
-			this.custom = this.custom && this.resize(this.custom, num);
-			this.chosen = (isCustom && this.custom) || presets[isCustom ? 0 : index] || presets[0];
 		},
 		// 人數改變時，自己挑的角色留著，只增減平民；放不下就回到推薦組合
 		resize: function(setting, num) {
@@ -138,13 +147,14 @@ export default {
 			return {title: setting.title, countOfRole: countOfRole};
 		},
 		useCustom: function(countOfRole) {
-			var same = _.find(recommendedSetting[this.playerNum], (setting) =>
+			var index = _.findIndex(recommendedSetting[this.playerNum], (setting) =>
 				_.isEqual(_.pickBy(setting.countOfRole, (num) => num > 0), countOfRole)
 			);
-			if (!same) {
+			if (index < 0) {
 				this.custom = {title: "自己挑的角色", countOfRole: countOfRole};
+				index = this.choices.length - 1;
 			}
-			this.chosen = same || this.custom;
+			this.chosenIndex = index;
 		},
 		submit: async function(create) {
 			var board = {title: this.chosen.title, countOfRole: this.chosen.countOfRole};

@@ -1,6 +1,6 @@
 /*
  * 檢查翻譯：每一種語言有沒有缺少或多出來的字、{ } 有沒有對上、畫面上有沒有沒用 $t 的中文。
- * node tools/check-lang.js --keys 只列出所有要翻譯的字。
+ * node tools/check-lang.cjs --keys 只列出所有要翻譯的字。
  */
 const fs = require("fs");
 const path = require("path");

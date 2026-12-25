@@ -116,6 +116,7 @@
 </template>
 
 <script>
+import * as _ from "lodash-es";
 import qrcode from "qrcode-generator";
 import pageMenu from "@/components/deal/pageMenu.vue";
 import confirmDialog from "@/components/deal/confirmDialog.vue";
@@ -180,7 +181,7 @@ export default {
 		this.refresh();
 		document.addEventListener("visibilitychange", this.refreshWhenShown);
 	},
-	beforeDestroy: function() {
+	beforeUnmount: function() {
 		this.isLeft = true;
 		clearTimeout(this.timer);
 		document.removeEventListener("visibilitychange", this.refreshWhenShown);
@@ -322,9 +323,9 @@ export default {
 			var deaths = _.omit(this.game.deaths, number);
 			if (death) {
 				deaths[number] = death;
-				this.$set(this.game, "lastDay", death.day);
+				this.game.lastDay = death.day;
 			}
-			this.$set(this.game, "deaths", deaths);
+			this.game.deaths = deaths;
 			saveHostGame(this.game);
 			if (this.game.hostKey) {
 				// 投票不用等出局的人；沒送到的話，打開投票頁時會再送一次

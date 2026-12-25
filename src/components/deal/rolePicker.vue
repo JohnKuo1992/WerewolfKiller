@@ -77,6 +77,7 @@
 </template>
 
 <script>
+import * as _ from "lodash-es";
 import {t} from "@/assets/js/i18n.js";
 import overlay from "@/assets/js/overlay.js";
 import roleIntro from "@/components/deal/roleIntro.vue";
@@ -86,6 +87,7 @@ import {countCamps} from "@/assets/js/roles.js";
 export default {
 	components: {roleIntro},
 	mixins: [overlay],
+	emits: ["use"],
 	props: {
 		playerNum: {type: Number, required: true},
 		countOfRole: {type: Object, required: true},

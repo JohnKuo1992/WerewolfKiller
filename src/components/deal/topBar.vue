@@ -11,6 +11,7 @@
 
 <script>
 export default {
+	emits: ["back"],
 	props: {
 		title: {type: String, required: true},
 	},

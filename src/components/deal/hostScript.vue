@@ -22,19 +22,19 @@
 						<div class="deal-script-tip">{{ $t("（仍要唸完）") }}</div>
 					</div>
 					<div v-else-if="block.numbers">
-						{{ $t("#號碼前面") }}<template v-for="(item, index) in block.numbers"
+						{{ $t("#號碼前面") }}<template v-for="(item, index) in block.numbers" :key="item.number"
 							><template v-if="index > 0">{{ $t("、") }}</template
-							><component :is="item.isOut ? 's' : 'span'" :key="item.number">{{ item.number }}</component></template
+							><component :is="item.isOut ? 's' : 'span'">{{ item.number }}</component></template
 						>
 						{{ $t("號#號碼後面") }}
 					</div>
 					<div v-else>{{ block.note }}</div>
 				</div>
-				<template v-for="(line, index) in block.lines">
-					<div v-if="line.say" :key="index" class="deal-script-say">
+				<template v-for="(line, index) in block.lines" :key="index">
+					<div v-if="line.say" class="deal-script-say">
 						{{ line.say }}<span v-if="line.then">{{ line.then }}</span>
 					</div>
-					<div v-else :key="index" class="deal-script-tip">{{ $t("（{text}）", {text: line.tip}) }}</div>
+					<div v-else class="deal-script-tip">{{ $t("（{text}）", {text: line.tip}) }}</div>
 				</template>
 				<button v-if="block.hasVote && canVote" type="button" class="deal-btn dark strong" @click="$emit('vote')">
 					{{ $t("打開投票") }}
@@ -52,6 +52,7 @@ import {getScripts} from "@/assets/js/hosting.js";
 
 export default {
 	mixins: [overlay],
+	emits: ["vote", "choose"],
 	props: {
 		roles: {type: Array, required: true},
 		deaths: {type: Object, required: true},

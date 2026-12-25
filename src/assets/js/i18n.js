@@ -44,7 +44,7 @@ export async function loadLanguage() {
 	const wanted = LANGUAGES.some(({id}) => id == saved()) ? saved() : guess();
 	if (wanted != "zh-Hant") {
 		try {
-			words = (await import(/* webpackChunkName: "lang" */ `@/assets/lang/${wanted}.json`)).default;
+			words = (await import(`../lang/${wanted}.json`)).default;
 		} catch (e) {
 			// 下載不到就先用繁體中文
 			return;

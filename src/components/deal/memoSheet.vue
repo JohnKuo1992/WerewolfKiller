@@ -41,7 +41,7 @@ export default {
 		this.view.addEventListener("scroll", this.measure);
 		this.measure();
 	},
-	beforeDestroy: function() {
+	beforeUnmount: function() {
 		this.view.removeEventListener("resize", this.measure);
 		this.view.removeEventListener("scroll", this.measure);
 	},

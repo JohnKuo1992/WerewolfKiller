@@ -1,6 +1,6 @@
 /*
  * 打開過一次以後，沒有網路也打得開。
- * 頁面先問網路，3 秒沒回應或連不上就用存起來的；檔名有版本的檔案（js、字型）直接用存起來的。
+ * 頁面先問網路，3 秒沒回應或連不上就用存起來的；檔名有版本的檔案（js、css、字型）直接用存起來的。
  */
 const CACHE = "wkap:" + self.registration.scope;
 const HOME = self.registration.scope;

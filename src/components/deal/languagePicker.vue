@@ -23,6 +23,7 @@
 import {chooseLanguage, getLanguage, LANGUAGES} from "@/assets/js/i18n.js";
 
 export default {
+	emits: ["close"],
 	data: function() {
 		return {languages: LANGUAGES, current: getLanguage()};
 	},

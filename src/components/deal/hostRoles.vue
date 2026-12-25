@@ -69,6 +69,7 @@
 </template>
 
 <script>
+import * as _ from "lodash-es";
 import {t} from "@/assets/js/i18n.js";
 import overlay from "@/assets/js/overlay.js";
 import topBar from "@/components/deal/topBar.vue";
@@ -82,6 +83,7 @@ import {saveHostGame} from "@/assets/js/deal.js";
 export default {
 	components: {topBar, deathSheet, hostScript},
 	mixins: [overlay],
+	emits: ["vote", "death"],
 	props: {
 		game: {type: Object, required: true},
 		roles: {type: Array, required: true},
@@ -135,7 +137,7 @@ export default {
 			}
 		},
 		chooseTab: function(tab) {
-			this.$set(this.game, "scriptTab", tab);
+			this.game.scriptTab = tab;
 			saveHostGame(this.game);
 		},
 	},

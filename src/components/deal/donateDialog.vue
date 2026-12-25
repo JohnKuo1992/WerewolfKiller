@@ -20,13 +20,15 @@
 </template>
 
 <script>
+import jkospayImg from "@/assets/img/jkospay.png";
 import {getLanguage} from "@/assets/js/i18n.js";
 
 export default {
+	emits: ["close"],
 	data: function() {
 		return {
 			isTaiwan: getLanguage() == "zh-Hant",
-			jkospayImg: require("@/assets/img/jkospay.png").default,
+			jkospayImg: jkospayImg,
 		};
 	},
 };

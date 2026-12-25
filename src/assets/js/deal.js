@@ -1,4 +1,4 @@
-import _ from "lodash";
+import * as _ from "lodash-es";
 import {roleCard} from "@/assets/js/const.js";
 
 /*

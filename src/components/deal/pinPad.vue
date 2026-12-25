@@ -34,6 +34,7 @@
  * 按完第四個數字就送出 done，由外面檢查對不對；不對的話呼叫 clear 讓玩家重打。
  */
 export default {
+	emits: ["cancel", "done"],
 	props: {
 		title: {type: String, required: true},
 		// 說明文字是不是在講錯誤，會用醒目的顏色
@@ -49,7 +50,7 @@ export default {
 		this.$refs.dialog.focus();
 		window.addEventListener("keydown", this.pressKey);
 	},
-	beforeDestroy: function() {
+	beforeUnmount: function() {
 		window.removeEventListener("keydown", this.pressKey);
 	},
 	methods: {

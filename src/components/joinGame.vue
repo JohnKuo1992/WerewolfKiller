@@ -286,7 +286,7 @@ export default {
 		window.addEventListener("pointerup", this.release);
 		window.addEventListener("pointercancel", this.release);
 	},
-	beforeDestroy: function() {
+	beforeUnmount: function() {
 		document.removeEventListener("visibilitychange", this.lockWhenHidden);
 		window.removeEventListener("pointerup", this.release);
 		window.removeEventListener("pointercancel", this.release);

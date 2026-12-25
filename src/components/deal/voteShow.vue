@@ -13,6 +13,7 @@ import overlay from "@/assets/js/overlay.js";
 
 export default {
 	mixins: [overlay, awake],
+	emits: ["done"],
 	props: {
 		number: {type: Number, required: true},
 		target: {type: Number, required: true},

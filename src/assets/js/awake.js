@@ -7,7 +7,7 @@ export default {
 		this.keepAwake();
 		document.addEventListener("visibilitychange", this.keepAwake);
 	},
-	beforeDestroy: function() {
+	beforeUnmount: function() {
 		this.isAsleep = true;
 		document.removeEventListener("visibilitychange", this.keepAwake);
 		this.letSleep();

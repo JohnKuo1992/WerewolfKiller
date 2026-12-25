@@ -1,28 +1,15 @@
-import Vue from 'vue'
-import VueRouter from 'vue-router'
+import {createRouter, createWebHashHistory} from "vue-router";
 import hostSettingPage from "@/components/hostSettingPage.vue";
-import HostDeal from "@/components/hostDeal.vue";
-import JoinGame from "@/components/joinGame.vue";
+import hostDeal from "@/components/hostDeal.vue";
+import joinGame from "@/components/joinGame.vue";
 
-Vue.use(VueRouter)
-
-export default new VueRouter({
-    routes: [{
-            path: '/',
-            component: hostSettingPage,
-        },
-        {
-            path: '/host',
-            component: HostDeal,
-        },
-        {
-            path: '/join/:code',
-            component: JoinGame,
-        },
-        {
-            // 舊版的連結（/gameRoom、/player、/note）已經不能用，回首頁
-            path: '*',
-            redirect: { path: '/', query: {} },
-        }
-    ]
-})
+export default createRouter({
+	history: createWebHashHistory(),
+	routes: [
+		{path: "/", component: hostSettingPage},
+		{path: "/host", component: hostDeal},
+		{path: "/join/:code", component: joinGame},
+		// 舊版的連結（/gameRoom、/player、/note）已經不能用，回首頁
+		{path: "/:rest(.*)*", redirect: {path: "/", query: {}}},
+	],
+});

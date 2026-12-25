@@ -12,11 +12,12 @@ window.addEventListener("popstate", () => {
 });
 
 export default {
+	emits: ["close"],
 	mounted: function() {
 		opened.push(this);
 		window.history.pushState(window.history.state, "", window.location.href);
 	},
-	beforeDestroy: function() {
+	beforeUnmount: function() {
 		const index = opened.indexOf(this);
 		if (index >= 0) {
 			opened.splice(index, 1);

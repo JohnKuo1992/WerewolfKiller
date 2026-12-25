@@ -36,6 +36,7 @@ import overlay from "@/assets/js/overlay.js";
 
 export default {
 	mixins: [overlay],
+	emits: ["save"],
 	props: {
 		title: {type: String, required: true},
 		causes: {type: Array, required: true},

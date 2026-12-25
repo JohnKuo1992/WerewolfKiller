@@ -24,6 +24,7 @@
 </template>
 
 <script>
+import * as _ from "lodash-es";
 import overlay from "@/assets/js/overlay.js";
 import {roleCard} from "@/assets/js/const.js";
 import {campOf, listIntro} from "@/assets/js/roles.js";

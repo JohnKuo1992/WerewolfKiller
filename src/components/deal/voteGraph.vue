@@ -65,6 +65,7 @@
 </template>
 
 <script>
+import * as _ from "lodash-es";
 import {listText, t} from "@/assets/js/i18n.js";
 import {seatLabel, STAR} from "@/assets/js/voting.js";
 

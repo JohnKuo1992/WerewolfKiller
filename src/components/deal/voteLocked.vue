@@ -54,6 +54,7 @@
 </template>
 
 <script>
+import * as _ from "lodash-es";
 import awake from "@/assets/js/awake.js";
 import {t} from "@/assets/js/i18n.js";
 import overlay from "@/assets/js/overlay.js";
@@ -63,6 +64,7 @@ import voteShow from "@/components/deal/voteShow.vue";
 export default {
 	components: {topBar, voteShow},
 	mixins: [overlay, awake],
+	emits: ["shown", "change"],
 	props: {
 		name: {type: String, required: true},
 		number: {type: Number, required: true},
@@ -106,7 +108,7 @@ export default {
 		window.addEventListener("pointerup", this.cover);
 		window.addEventListener("pointercancel", this.cover);
 	},
-	beforeDestroy: function() {
+	beforeUnmount: function() {
 		window.removeEventListener("pointerup", this.cover);
 		window.removeEventListener("pointercancel", this.cover);
 	},

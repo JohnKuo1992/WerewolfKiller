@@ -23,6 +23,7 @@
 import {listDays, roundName, tieName} from "@/assets/js/voting.js";
 
 export default {
+	emits: ["choose"],
 	props: {
 		state: {type: Object, required: true},
 		round: {type: String, required: true},

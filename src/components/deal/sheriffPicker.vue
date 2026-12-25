@@ -32,6 +32,7 @@ import sheriffStar from "@/components/deal/sheriffStar.vue";
 export default {
 	components: {sheriffStar},
 	mixins: [overlay],
+	emits: ["save"],
 	props: {
 		playerNum: {type: Number, required: true},
 		// 先選好的號碼，0 表示沒有

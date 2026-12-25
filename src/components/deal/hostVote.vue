@@ -90,6 +90,7 @@
 </template>
 
 <script>
+import * as _ from "lodash-es";
 import {t} from "@/assets/js/i18n.js";
 import overlay from "@/assets/js/overlay.js";
 import topBar from "@/components/deal/topBar.vue";
@@ -108,6 +109,7 @@ const IDLE_MS = 10 * 60 * 1000;
 export default {
 	components: {topBar, roundTabs, voteResult, confirmDialog, sheriffStar, sheriffPicker},
 	mixins: [overlay],
+	emits: ["out"],
 	props: {
 		game: {type: Object, required: true},
 		playerNum: {type: Number, required: true},
@@ -164,7 +166,7 @@ export default {
 		this.start();
 		document.addEventListener("visibilitychange", this.start);
 	},
-	beforeDestroy: function() {
+	beforeUnmount: function() {
 		this.isLeft = true;
 		clearTimeout(this.timer);
 		document.removeEventListener("visibilitychange", this.start);

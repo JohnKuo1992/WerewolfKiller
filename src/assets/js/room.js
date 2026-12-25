@@ -1,4 +1,4 @@
-import _ from "lodash";
+import * as _ from "lodash-es";
 import {roleCard} from "@/assets/js/const.js";
 import {countPlayers, dealGame, openGame, getViewed, saveViewed} from "@/assets/js/deal.js";
 import {createStore} from "@/assets/js/store.js";
@@ -22,7 +22,7 @@ const TIMEOUT = 8000;
 // 沒送出去的票，隔多久再試一次
 const RESEND_MS = 15000;
 // 座位登記伺服器的網址，編譯時用 SEAT_SERVER 指定；沒指定就用同一個網站
-const SERVER = process.env.SEAT_SERVER || window.location.origin;
+const SERVER = import.meta.env.SEAT_SERVER || window.location.origin;
 
 async function call(path, body) {
 	const abort = new AbortController();

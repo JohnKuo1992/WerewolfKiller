@@ -166,6 +166,7 @@
 </template>
 
 <script>
+import * as _ from "lodash-es";
 import {listText, t} from "@/assets/js/i18n.js";
 import overlay from "@/assets/js/overlay.js";
 import topBar from "@/components/deal/topBar.vue";
@@ -189,6 +190,7 @@ const IDLE_MS = 10 * 60 * 1000;
 export default {
 	components: {topBar, memoSheet, sheriffStar, roundTabs, confirmDialog, voteLocked, voteShow, voteResult, voteHistory},
 	mixins: [overlay],
+	emits: ["fail"],
 	props: {
 		room: {type: Object, required: true},
 		// 哪一場，筆記用
@@ -282,7 +284,7 @@ export default {
 		this.start();
 		document.addEventListener("visibilitychange", this.start);
 	},
-	beforeDestroy: function() {
+	beforeUnmount: function() {
 		this.isLeft = true;
 		clearTimeout(this.timer);
 		document.removeEventListener("visibilitychange", this.start);

@@ -17,6 +17,7 @@
 
 <script>
 export default {
+	emits: ["ok", "second", "cancel"],
 	props: {
 		title: {type: String, required: true},
 		// 標題下面的暱稱

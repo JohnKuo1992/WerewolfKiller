@@ -1,4 +1,4 @@
-import _ from "lodash";
+import * as _ from "lodash-es";
 
 /*
  * 存在這支手機的資料，每一場一份，留最近十場。
