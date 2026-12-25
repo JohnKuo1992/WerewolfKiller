@@ -39,7 +39,10 @@
 			<div class="deal-actions two">
 				<button type="button" class="deal-btn secondary" @click="share">{{ isCopied ? "已複製連結" : "分享連結" }}</button>
 				<button type="button" class="deal-btn secondary" @click="confirming = 'redeal'">重新發牌</button>
-				<button type="button" class="deal-btn secondary wide" @click="confirming = 'roles'">主持人看身份</button>
+				<button type="button" class="deal-btn secondary" :class="{wide: !game.hostKey}" @click="confirming = 'roles'">
+					主持人看身份
+				</button>
+				<button v-if="game.hostKey" type="button" class="deal-btn secondary" @click="isVoting = true">投票</button>
 			</div>
 		</div>
 		<page-menu v-if="game" :game-roles="gameRoles"></page-menu>
@@ -87,7 +90,21 @@
 			請連上網路再試一次。
 		</confirm-dialog>
 
-		<host-roles v-if="roles.length > 0" :game="game" :roles="roles" @close="roles = []"></host-roles>
+		<host-roles
+			v-if="roles.length > 0"
+			:game="game"
+			:roles="roles"
+			@death="saveDeath"
+			@vote="isVoting = true"
+			@close="roles = []"
+		></host-roles>
+		<host-vote
+			v-if="isVoting"
+			:game="game"
+			:player-num="seats.length"
+			@out="saveDeath($event.number, {day: $event.day, cause: $event.cause})"
+			@close="isVoting = false"
+		></host-vote>
 	</div>
 </template>
 
@@ -96,6 +113,7 @@ import pageMenu from "@/components/deal/pageMenu.vue";
 import confirmDialog from "@/components/deal/confirmDialog.vue";
 import dealFailed from "@/components/deal/dealFailed.vue";
 import hostRoles from "@/components/deal/hostRoles.vue";
+import hostVote from "@/components/deal/hostVote.vue";
 import {countCamps} from "@/assets/js/roles.js";
 import {createRoom, createLocalGame, getSeats, releaseSeat, getAllRoles} from "@/assets/js/room.js";
 import {getHostGame, saveHostGame} from "@/assets/js/deal.js";
@@ -105,7 +123,7 @@ const REFRESH_MS = 5000;
 const IDLE_MS = 10 * 60 * 1000;
 
 export default {
-	components: {pageMenu, confirmDialog, dealFailed, hostRoles},
+	components: {pageMenu, confirmDialog, dealFailed, hostRoles, hostVote},
 	data: function() {
 		var game = getHostGame();
 		return {
@@ -118,6 +136,7 @@ export default {
 			releasing: 0,
 			confirming: "",
 			roles: [],
+			isVoting: false,
 			isCopied: false,
 		};
 	},
@@ -260,6 +279,16 @@ export default {
 			} catch (e) {
 				this.confirming = "offline";
 			}
+		},
+		// death 是 null 表示恢復存活
+		saveDeath: function(number, death) {
+			var deaths = _.omit(this.game.deaths, number);
+			if (death) {
+				deaths[number] = death;
+				this.$set(this.game, "lastDay", death.day);
+			}
+			this.$set(this.game, "deaths", deaths);
+			saveHostGame(this.game);
 		},
 		share: function() {
 			// 分享的文字不放 PIN 碼，否則點到舊訊息就會進到上一場

@@ -36,6 +36,9 @@
 					</div>
 					<div v-else :key="index" class="deal-script-tip">（{{ line.tip }}）</div>
 				</template>
+				<button v-if="block.hasVote && canVote" type="button" class="deal-btn dark strong" @click="$emit('vote')">
+					打開投票
+				</button>
 			</section>
 			<div class="deal-note center">{{ scripts[tab].ending }}</div>
 		</div>
@@ -51,6 +54,7 @@ export default {
 	props: {
 		roles: {type: Array, required: true},
 		deaths: {type: Object, required: true},
+		canVote: {type: Boolean, required: true},
 		// 上次看到哪一頁
 		tab: {type: Number, required: true},
 	},

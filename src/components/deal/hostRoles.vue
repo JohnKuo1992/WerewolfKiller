@@ -2,14 +2,7 @@
 	<div class="deal-overlay">
 		<!-- 展開讀稿時上半是名單、下半是讀稿，各自滑動 -->
 		<div class="deal-content host-roles" :class="{reading: isReading}">
-			<div class="deal-top">
-				<button type="button" aria-label="返回" @click="close">
-					<svg aria-hidden="true" width="14" height="24" viewBox="0 0 14 24">
-						<path d="M12 2L2 12l10 10" />
-					</svg>
-				</button>
-				<h1 class="deal-title center">全部身份</h1>
-			</div>
+			<top-bar title="全部身份" @back="close"></top-bar>
 			<div class="deal-host-list">
 				<div class="deal-note center">本場 PIN 碼 {{ game.pin }}・請避開其他玩家</div>
 				<!-- 每一格長得一樣，只用細底線分陣營，避免旁邊的人瞄到 -->
@@ -46,6 +39,8 @@
 				:roles="roles"
 				:deaths="deaths"
 				:tab="tab"
+				:can-vote="Boolean(game.hostKey)"
+				@vote="$emit('vote')"
 				@choose="chooseTab"
 				@close="isReading = false"
 			></host-script>
@@ -72,6 +67,7 @@
 
 <script>
 import overlay from "@/assets/js/overlay.js";
+import topBar from "@/components/deal/topBar.vue";
 import deathSheet from "@/components/deal/deathSheet.vue";
 import hostScript from "@/components/deal/hostScript.vue";
 import {roleCard} from "@/assets/js/const.js";
@@ -80,7 +76,7 @@ import {listCauses, shortCause} from "@/assets/js/hosting.js";
 import {saveHostGame} from "@/assets/js/deal.js";
 
 export default {
-	components: {deathSheet, hostScript},
+	components: {topBar, deathSheet, hostScript},
 	mixins: [overlay],
 	props: {
 		game: {type: Object, required: true},
@@ -89,15 +85,21 @@ export default {
 	data: function() {
 		return {
 			roleCard: roleCard,
-			// 跟著這一場存在主持人的手機，重新發牌就是新的一場，自然清空
-			deaths: this.game.deaths || {},
-			lastDay: this.game.lastDay || 1,
-			tab: this.game.scriptTab || 0,
 			editing: 0,
 			isReading: false,
 		};
 	},
 	computed: {
+		// 跟著這一場存在主持人的手機，重新發牌就是新的一場，自然清空
+		deaths: function() {
+			return this.game.deaths || {};
+		},
+		lastDay: function() {
+			return this.game.lastDay || 1;
+		},
+		tab: function() {
+			return this.game.scriptTab || 0;
+		},
 		causes: function() {
 			return listCauses(this.roles);
 		},
@@ -111,12 +113,7 @@ export default {
 		campOf: campOf,
 		shortCause: shortCause,
 		saveDeath: function(death) {
-			var others = _.omit(this.deaths, this.editing);
-			this.deaths = death ? Object.assign(others, {[this.editing]: death}) : others;
-			if (death) {
-				this.lastDay = death.day;
-			}
-			this.save();
+			this.$emit("death", this.editing, death);
 		},
 		toggleScript: function() {
 			if (this.isReading) {
@@ -127,11 +124,7 @@ export default {
 			}
 		},
 		chooseTab: function(tab) {
-			this.tab = tab;
-			this.save();
-		},
-		save: function() {
-			Object.assign(this.game, {deaths: this.deaths, lastDay: this.lastDay, scriptTab: this.tab});
+			this.$set(this.game, "scriptTab", tab);
 			saveHostGame(this.game);
 		},
 	},

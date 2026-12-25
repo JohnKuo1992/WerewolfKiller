@@ -3,6 +3,9 @@ import {DurableObject} from "cloudflare:workers";
 /*
  * 座位登記：牌存在這裡，連結裡只有房間代號。
  * 每支手機有自己的 token，一個號碼只能登記給一個 token，而且只拿得到自己那一張牌。
+ *
+ * 投票：一輪的代號是「第幾天-第幾次重投」，第 0 天是選警長，例如 0-0 警長、1-0 第一日、1-1 第一日重投。
+ * 鎖定後不能改；主持人公布以前，誰都看不到別人投給誰。
  */
 
 const ROLES = ["WK", "WW", "GR", "WB", "WF", "SE", "WC", "HT", "GD", "KT", "MG", "VL"];
@@ -13,6 +16,8 @@ const MAX_WRONG_PINS = 20; // 同一個網路每分鐘可以打錯幾次
 const ID_CHARS = "abcdefghijkmnpqrstuvwxyz23456789";
 const ID_PATTERN = /^[a-z0-9]{9}[6-9a-f]$/;
 const TOKEN_PATTERN = /^[0-9a-f]{32}$/;
+const ROUND_PATTERN = /^([0-9]|[12][0-9]|30)-[0-9]$/;
+const HOST_ACTIONS = ["host", "roles", "release", "ballots", "publish", "unlock", "revote", "sheriff"];
 
 function json(data, status = 200) {
 	return Response.json(data, {status, headers: {"cache-control": "no-store"}});
@@ -48,6 +53,29 @@ function isValidDeck(cards) {
 		cards.length <= MAX_PLAYERS &&
 		cards.every((card) => ROLES.includes(card))
 	);
+}
+
+const isSeatNumber = (game, number) => Number.isInteger(number) && number >= 1 && number <= game.seats.length;
+
+function getRound(game, id) {
+	return Object.hasOwn(game.rounds, id) ? game.rounds[id] : null;
+}
+
+// votes 是每位玩家投給幾號：null 還沒投、0 棄票
+function addRound(game, id) {
+	return (game.rounds[id] = {votes: game.seats.map(() => null), closed: false, out: [], sheriff: 0});
+}
+
+// 給玩家或主持人看的投票狀況；沒公布的只說有幾個人鎖定，extra 補上各自能看的部分
+function showRounds(game, extra) {
+	const rounds = Object.entries(game.rounds).map(([id, round]) => ({
+		id,
+		closed: round.closed,
+		count: round.votes.filter((vote) => vote !== null).length,
+		...(round.closed ? {votes: round.votes, out: round.out, sheriff: round.sheriff} : {}),
+		...extra(round),
+	}));
+	return {rounds, sheriff: game.sheriff};
 }
 
 export class Game extends DurableObject {
@@ -88,7 +116,9 @@ export class Game extends DurableObject {
 		if (!game) {
 			return [404, {error: "gone"}];
 		}
-		if (action === "host" || action === "roles" || action === "release") {
+		game.rounds = game.rounds || {};
+		game.sheriff = game.sheriff || 0;
+		if (HOST_ACTIONS.includes(action)) {
 			return this.handleHost(game, action, body);
 		}
 
@@ -146,12 +176,95 @@ export class Game extends DurableObject {
 			}
 			return [200, {role: game.cards[mine]}];
 		}
+		if (action === "votes" || action === "vote") {
+			if (mine < 0 || mine + 1 !== body.number) {
+				return [409, {error: "seat"}];
+			}
+			if (action === "vote") {
+				const error = await this.vote(game, mine, body);
+				if (error) {
+					return error;
+				}
+			}
+			return [200, showRounds(game, (round) => ({mine: round.votes[mine]}))];
+		}
 		return [404, {error: "bad"}];
+	}
+
+	// 沒問題就不回傳
+	async vote(game, mine, {round: id, target}) {
+		if (!ROUND_PATTERN.test(id) || !(target === 0 || isSeatNumber(game, target))) {
+			return [400, {error: "bad"}];
+		}
+		let round = getRound(game, id);
+		if (!round) {
+			// 重投要主持人先開
+			if (!id.endsWith("-0")) {
+				return [400, {error: "bad"}];
+			}
+			round = addRound(game, id);
+		}
+		// 網路不穩時會重送同一票，當作成功
+		if (round.votes[mine] === target) {
+			return;
+		}
+		if (round.closed) {
+			return [409, {error: "closed"}];
+		}
+		if (round.votes[mine] !== null) {
+			return [409, {error: "voted"}];
+		}
+		round.votes[mine] = target;
+		await this.ctx.storage.put("game", game);
+	}
+
+	async handleHostVotes(game, action, body) {
+		const round = getRound(game, body.round);
+		if (action === "publish") {
+			if (!ROUND_PATTERN.test(body.round) || !round) {
+				return [400, {error: "bad"}];
+			}
+			if (!round.closed) {
+				round.closed = true;
+				// 記住當時的警長，之後移交警徽也不會改到舊紀錄
+				round.sheriff = game.sheriff;
+				// 已經出局的人不用算進「沒投」
+				round.out = Array.isArray(body.out) ? game.seats.map((s, i) => i + 1).filter((n) => body.out.includes(n)) : [];
+			}
+		}
+		if (action === "unlock" && round && !round.closed && isSeatNumber(game, body.number)) {
+			round.votes[body.number - 1] = null;
+		}
+		if (action === "revote" && round && round.closed) {
+			const [day, times] = body.round.split("-");
+			const next = `${day}-${Number(times) + 1}`;
+			if (ROUND_PATTERN.test(next) && !getRound(game, next)) {
+				addRound(game, next);
+			}
+		}
+		if (action === "sheriff" && (body.number === 0 || isSeatNumber(game, body.number))) {
+			game.sheriff = body.number;
+			// 選警長那幾輪公布時還沒有警長，選好才補上；白天投過票以後就是移交，不用補
+			const closed = Object.entries(game.rounds).filter(([, item]) => item.closed);
+			if (closed.every(([id]) => id.startsWith("0-"))) {
+				closed.forEach(([, item]) => (item.sheriff = body.number));
+			}
+		}
+		if (action !== "ballots") {
+			await this.ctx.storage.put("game", game);
+		}
+		return [
+			200,
+			showRounds(game, (item) => ({locked: item.votes.flatMap((vote, i) => (vote === null ? [] : [i + 1]))})),
+		];
 	}
 
 	async handleHost(game, action, body) {
 		if (body.hostKey !== game.hostKey) {
 			return [403, {error: "host"}];
+		}
+		if (HOST_ACTIONS.indexOf(action) >= HOST_ACTIONS.indexOf("ballots")) {
+			return this.handleHostVotes(game, action, body);
 		}
 		if (action === "roles") {
 			return [200, {roles: game.cards}];

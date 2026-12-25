@@ -1,5 +1,6 @@
 import _ from "lodash";
 import {roleCard} from "@/assets/js/const.js";
+import {nextTry} from "@/assets/js/voting.js";
 import {countPlayers, dealGame, openGame, getViewed, saveViewed} from "@/assets/js/deal.js";
 
 /*
@@ -9,10 +10,12 @@ import {countPlayers, dealGame, openGame, getViewed, saveViewed} from "@/assets/
  *
  * 失敗時丟出的 Error，message 是：
  * offline 連不上、pin PIN 碼不符、taken 有人坐了、seat 座位被釋放、gone 過期、limit 試太多次、locked 看過牌不能換
+ * 投票還有：voted 已經鎖定過、closed 主持人已經公布
  */
 
 const ROOM_CODE = /^[a-z0-9]{9}[6-9a-f]$/;
 const TOKEN_KEY = "wkap.token";
+const VOTES_KEY = "wkap.votes";
 const TIMEOUT = 8000;
 // 座位登記伺服器的網址，編譯時用 SEAT_SERVER 指定；沒指定就用同一個網站
 const SERVER = process.env.SEAT_SERVER || window.location.origin;
@@ -92,12 +95,21 @@ export async function getAllRoles(game) {
 	return (await call(game.code + "/roles", {hostKey: game.hostKey})).roles.map(roleByCode);
 }
 
+// 投票：action 是 ballots 看誰鎖定了、publish 公布、unlock 解鎖、revote 重投、sheriff 設警長
+export function hostVotes(game, action, data) {
+	return call(game.code + "/" + action, Object.assign({hostKey: game.hostKey}, data));
+}
+
 // ---- 玩家 ----
 
 function serverRoom(code) {
-	const send = (action, pin, number) =>
-		call(code + "/" + action, {pin: pin, number: number, token: getToken()});
+	const send = (action, pin, number, more) =>
+		call(code + "/" + action, Object.assign({pin: pin, number: number, token: getToken()}, more));
 	return {
+		// 主持人公布後，看得到大家投給誰
+		hasRecords: true,
+		votes: (pin, number) => send("votes", pin, number),
+		vote: (pin, number, round, target) => send("vote", pin, number, {round: round, target: target}),
 		playerNum: parseInt(code.slice(-1), 16),
 		enter: (pin) => send("enter", pin),
 		claim: async (pin, number) => {
@@ -106,6 +118,45 @@ function serverRoom(code) {
 		},
 		card: async (pin, number) => roleByCode((await send("card", pin, number)).role),
 	};
+}
+
+// 沒有連線的發牌，投票只記在自己的手機，用來亮號碼
+let localBallots = null;
+
+function loadLocalBallots() {
+	if (!localBallots) {
+		try {
+			localBallots = JSON.parse(localStorage.getItem(VOTES_KEY)) || [];
+		} catch (e) {
+			localBallots = [];
+		}
+	}
+	return localBallots;
+}
+
+function saveLocalVote(code, round, target) {
+	const old = _.find(loadLocalBallots(), {code: code}) || {code: code, votes: {}};
+	// 鎖定過就不改
+	const votes = Object.assign({[round]: target}, old.votes);
+	localBallots = _.takeRight(_.reject(localBallots, {code: code}), 9).concat({code: code, votes: votes});
+	try {
+		localStorage.setItem(VOTES_KEY, JSON.stringify(localBallots));
+	} catch (e) {
+		// 存不了就只在這次開著頁面時有效
+	}
+}
+
+function localVotes(code) {
+	const votes = _.get(_.find(loadLocalBallots(), {code: code}), "votes", {});
+	const rounds = _.map(votes, (target, id) => ({id: id, closed: false, count: 1, mine: target}));
+	// 沒有主持人開重投，所以投過的都可以再重投一次
+	_.keys(votes).forEach((id) => {
+		const next = nextTry(id);
+		if (next && !_.has(votes, next)) {
+			rounds.push({id: next, closed: false, count: 0, mine: null});
+		}
+	});
+	return {rounds: rounds, sheriff: 0};
 }
 
 function localRoom(code) {
@@ -117,6 +168,12 @@ function localRoom(code) {
 		return roles;
 	};
 	return {
+		hasRecords: false,
+		votes: async () => localVotes(code),
+		vote: async (pin, number, round, target) => {
+			saveLocalVote(code, round, target);
+			return localVotes(code);
+		},
 		playerNum: countPlayers(code),
 		enter: async (pin) => {
 			open(pin);

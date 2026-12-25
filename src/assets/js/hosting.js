@@ -106,6 +106,7 @@ function dayScript(roles) {
 		{name: "天亮", lines: [{say: "天亮請睜眼"}]},
 		{
 			name: "競選警長",
+			hasVote: true,
 			note: "有玩警長才念",
 			lines: [
 				{say: "現在開始競選警長，請有意願參選的玩家舉手"},
@@ -136,6 +137,7 @@ function dayScript(roles) {
 		{name: "發言", lines: [{say: "由 ◯ 號玩家開始發言"}]},
 		{
 			name: "投票",
+			hasVote: true,
 			lines: [{say: "現在準備投票"}, {say: "3、2、1 請投票"}, {say: "◯ 號玩家出局，請發表遺言"}],
 		},
 		{

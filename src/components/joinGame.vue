@@ -79,15 +79,36 @@
 				>
 					按住看牌
 				</button>
-				<!-- 看過牌以後只是藏起來，位置留著，按住的按鈕才不會移動 -->
-				<button type="button" class="deal-btn secondary" :class="{gone: viewed > 0}" @click="step = 'join'">
-					選錯號碼，返回
-				</button>
+				<!-- 看過牌就不能換號碼，同一個位置改放投票和筆記，按住的按鈕才不會移動 -->
+				<div class="deal-pair">
+					<button v-if="viewed == 0" type="button" class="deal-btn secondary" @click="step = 'join'">選錯號碼，返回</button>
+					<button v-if="viewed > 0" type="button" class="deal-btn secondary" @click="openMore('vote')">投票</button>
+					<button v-if="viewed > 0 && room.hasRecords" type="button" class="deal-btn secondary" @click="openMore('notes')">
+						筆記
+					</button>
+				</div>
 			</div>
 		</div>
 
 		<page-menu v-if="step == 'join'"></page-menu>
 		<role-intro v-if="isShowIntro" :game-roles="gameRoles" start-with-all @close="isShowIntro = false"></role-intro>
+
+		<player-vote
+			v-if="more == 'vote'"
+			:room="room"
+			:pin="pin"
+			:number="number"
+			@fail="failMore"
+			@close="closeMore"
+		></player-vote>
+		<player-notes
+			v-if="more == 'notes'"
+			:room="room"
+			:pin="pin"
+			:number="number"
+			@fail="failMore"
+			@close="closeMore"
+		></player-notes>
 
 		<!-- 掃完碼先問 PIN 碼，對了才選號碼 -->
 		<pin-pad
@@ -123,19 +144,24 @@
 import pageMenu from "@/components/deal/pageMenu.vue";
 import roleIntro from "@/components/deal/roleIntro.vue";
 import confirmDialog from "@/components/deal/confirmDialog.vue";
+import playerVote from "@/components/deal/playerVote.vue";
+import playerNotes from "@/components/deal/playerNotes.vue";
 import pinPad from "@/components/deal/pinPad.vue";
 import {roleCard} from "@/assets/js/const.js";
 import {campOf, firstLine} from "@/assets/js/roles.js";
 import {joinRoom, getViewed, saveViewed} from "@/assets/js/room.js";
 
 export default {
-	components: {pageMenu, roleIntro, confirmDialog, pinPad},
+	components: {pageMenu, roleIntro, confirmDialog, pinPad, playerVote, playerNotes},
 	data: function() {
 		var code = this.$route.params.code;
 		var viewed = getViewed(code);
 		return {
 			isShowIntro: false,
 			code: code,
+			room: joinRoom(code),
+			// 打開的是投票還是筆記
+			more: "",
 			playerNum: joinRoom(code).playerNum,
 			// 別人已經坐的號碼
 			taken: [],
@@ -169,13 +195,12 @@ export default {
 		},
 		hint: function() {
 			if (!this.isHolding) {
-				return "等主持人宣布後再看牌";
+				return this.viewed > 0 ? "忘記身份可以再按住看一次" : "等主持人宣布後再看牌";
 			}
 			return this.isLooking ? "放開手指，牌就蓋回去" : "翻牌中…";
 		},
 	},
 	created: function() {
-		this.room = joinRoom(this.code);
 		document.addEventListener("visibilitychange", this.lockWhenHidden);
 		window.addEventListener("pointerup", this.release);
 		window.addEventListener("pointercancel", this.release);
@@ -198,7 +223,16 @@ export default {
 		},
 		// 切到別的 App 或關螢幕就收起牌，回來要重新輸入 PIN 碼，避免留在上一場的牌
 		lockWhenHidden: function() {
-			if (document.hidden && this.step != "join") {
+			if (document.hidden && this.more != "") {
+				// 投票和筆記沒有身份，等主持人喊 3、2、1 時螢幕暗掉也不用重來；離開後再重新輸入 PIN 碼
+				this.isHolding = false;
+				this.isLockLater = true;
+			} else if (document.hidden) {
+				this.lock();
+			}
+		},
+		lock: function() {
+			if (this.step != "join") {
 				this.step = "join";
 				this.pin = "";
 				this.taken = [];
@@ -208,6 +242,23 @@ export default {
 				this.problem = "";
 				this.openPad("");
 			}
+		},
+		openMore: function(more) {
+			this.isHolding = false;
+			this.isLockLater = false;
+			this.more = more;
+		},
+		closeMore: function() {
+			this.more = "";
+			if (this.isLockLater) {
+				this.isLockLater = false;
+				this.lock();
+			}
+		},
+		// 座位被釋放、這一場結束等等，回到玩家頁說明
+		failMore: function(error) {
+			this.isLockLater = false;
+			this.fail(error, () => {});
 		},
 		isTaken: function(i) {
 			return this.taken.indexOf(i) >= 0;

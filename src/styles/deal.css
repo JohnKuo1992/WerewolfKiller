@@ -1157,6 +1157,397 @@
     color: var(--ink);
 }
 
+/* 投票 */
+.deal-page {
+    --cop: #6fe3b4;
+    --cop-ink: #06281b;
+}
+
+.deal-content.vote {
+    gap: 16px;
+}
+
+.deal-rounds {
+    flex: none;
+    margin: 0 -20px;
+    padding: 3px 20px;
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.deal-rounds::-webkit-scrollbar {
+    display: none;
+}
+
+.deal-page .deal-rounds button {
+    flex: 1 0 auto;
+    min-height: 48px;
+    min-width: 74px;
+    padding: 0 7px;
+    border-radius: 14px;
+    background: var(--panel);
+    font-size: 17px;
+    font-weight: 700;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+}
+
+.deal-page .deal-rounds button[aria-pressed="true"] {
+    background: var(--moon);
+    color: var(--ink);
+}
+
+.deal-table.vote {
+    --seat-size: 50px;
+    --me-size: 64px;
+    max-width: 342px;
+}
+
+.deal-table.vote .deal-table-center {
+    top: 24%;
+    right: 24%;
+    bottom: 24%;
+    left: 24%;
+}
+
+.deal-page .deal-table.vote button {
+    width: var(--seat-size);
+    height: var(--seat-size);
+    margin: calc(var(--seat-size) / -2) 0 0 calc(var(--seat-size) / -2);
+    border-radius: 50%;
+    background: var(--seat);
+    color: var(--text);
+    font-size: 21px;
+}
+
+.deal-page .deal-table.vote button.sheriff {
+    background: var(--cop);
+    color: var(--cop-ink);
+}
+
+.deal-page .deal-table.vote button.me {
+    width: var(--me-size);
+    height: var(--me-size);
+    margin: calc(var(--me-size) / -2) 0 0 calc(var(--me-size) / -2);
+    background: var(--text);
+    color: var(--panel);
+    font-size: 28px;
+    font-weight: 900;
+}
+
+/* 自己是警長 */
+.deal-page .deal-table.vote button.me.sheriff {
+    background: var(--cop);
+    color: var(--cop-ink);
+    box-shadow: inset 0 0 0 4px var(--text);
+}
+
+.deal-page .deal-table.vote button[aria-pressed="true"] {
+    background: var(--moon);
+    color: var(--ink);
+}
+
+.deal-page .deal-table.vote button:disabled:not([aria-pressed="true"]) {
+    opacity: 0.45;
+}
+
+.deal-vote-me {
+    margin-top: -6px;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+}
+
+.deal-page .deal-abstain {
+    flex: none;
+    align-self: center;
+    width: 150px;
+    min-height: 52px;
+    margin-top: -2px;
+    border-radius: 26px;
+    background: var(--panel);
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.deal-page .deal-abstain:disabled {
+    opacity: 0.45;
+}
+
+.deal-page .deal-abstain[aria-pressed="true"] {
+    background: var(--moon);
+    color: var(--ink);
+    opacity: 1;
+}
+
+.deal-legend .sheriff {
+    background: var(--cop);
+}
+
+.deal-lock-warn {
+    font-size: 19px;
+    color: var(--moon);
+}
+
+.deal-waiting {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    font-size: min(28px, 7.4vw);
+    font-weight: 700;
+    line-height: 1.6;
+    text-align: center;
+}
+
+.deal-waiting-vote {
+    font-size: 20px;
+    color: #a5605e;
+}
+
+.deal-page .deal-btn.show {
+    min-height: 84px;
+    border-radius: 24px;
+    font-size: 24px;
+}
+
+.deal-overlay.show {
+    padding: 32px 20px 20px;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    background: var(--moon);
+    color: var(--ink);
+    font-size: 26px;
+    font-weight: 700;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    overflow: hidden;
+}
+
+.deal-overlay.show b {
+    font-size: min(480px, 122vw, 60vh);
+    line-height: 1;
+    font-weight: 900;
+}
+
+.deal-overlay.show b.small {
+    font-size: min(480px, 78vw, 60vh);
+    letter-spacing: -0.04em;
+}
+
+.deal-overlay.show b.word {
+    font-size: min(420px, 84vw, 56vh);
+}
+
+.deal-page .deal-overlay.show button {
+    width: 100%;
+    max-width: 440px;
+    background: var(--ink);
+    color: var(--moon);
+}
+
+/* 投票結果 */
+.deal-result {
+    padding: 14px 16px 4px;
+    border-radius: 16px;
+    background: var(--panel);
+}
+
+.deal-result-head {
+    padding-bottom: 10px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.deal-result h2 {
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.deal-result-row {
+    padding: 12px 0;
+    border-top: 1px solid var(--seat);
+    display: flex;
+    gap: 10px;
+}
+
+.deal-result-row > div {
+    flex: none;
+    width: 54px;
+}
+
+.deal-result-target {
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.deal-result-target b {
+    font-size: 26px;
+    font-weight: 900;
+    line-height: 1.1;
+    color: var(--moon);
+}
+
+.deal-result-target b.sheriff {
+    color: var(--cop);
+}
+
+.deal-result-target.none {
+    font-size: 17px;
+    color: var(--muted);
+}
+
+.deal-result ul {
+    flex: 1;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 5px;
+}
+
+.deal-result li {
+    min-width: 36px;
+    height: 36px;
+    padding: 0 4px;
+    border-radius: 18px;
+    background: var(--bg);
+    font-size: 18px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+}
+
+.deal-result li.sheriff {
+    padding: 0 8px;
+    background: var(--cop);
+    color: var(--cop-ink);
+}
+
+/* 主持人看誰還沒投 */
+.deal-ballots {
+    padding-top: 4px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.deal-page .deal-ballots button {
+    position: relative;
+    height: 60px;
+    border-radius: 16px;
+    font-size: 22px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+}
+
+.deal-page .deal-ballots .waiting,
+.deal-legend .waiting {
+    background: none;
+    box-shadow: inset 0 0 0 2px var(--line);
+}
+
+.deal-page .deal-ballots .viewed {
+    background: var(--moon);
+    color: var(--ink);
+}
+
+.deal-page .deal-ballots .dead,
+.deal-legend .dead {
+    background: #2a0709;
+    box-shadow: inset 0 0 0 1px #74383a;
+    color: #a5807b;
+    text-decoration: line-through;
+}
+
+.deal-badge {
+    position: absolute;
+    top: -8px;
+    right: -4px;
+    width: 26px;
+    height: 26px;
+    border-radius: 13px;
+    background: var(--cop);
+    color: var(--cop-ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.deal-sheriff-row {
+    min-height: 52px;
+    padding: 0 6px 0 16px;
+    border-radius: 14px;
+    background: var(--panel);
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.deal-sheriff-row path {
+    fill: var(--cop);
+}
+
+.deal-sheriff-row b {
+    flex: 1;
+}
+
+.deal-sheriff-row span {
+    color: var(--cop);
+}
+
+.deal-sheriff-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.deal-page .deal-sheriff-grid button {
+    min-height: 50px;
+    border-radius: 14px;
+    background: var(--bg);
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.deal-page .deal-sheriff-grid button[aria-pressed="true"] {
+    background: var(--cop);
+    color: var(--cop-ink);
+}
+
+.deal-page .deal-btn.strong {
+    background: var(--panel);
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.deal-pair {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 10px;
+}
+
 /* 看牌 */
 .deal-page.looking {
     --bg: #170405;
@@ -1277,10 +1668,6 @@
     box-shadow: 0 0 0 6px #4c4527;
 }
 
-.deal-actions .gone {
-    visibility: hidden;
-}
-
 /* 選單、確認視窗、整頁畫面 */
 .deal-overlay,
 .deal-mask {
@@ -1365,6 +1752,33 @@
 
 /* 比較矮的手機畫面 */
 @media (max-height: 720px) {
+    .deal-content.vote {
+        padding-top: 16px;
+        gap: 10px;
+    }
+
+    .deal-table.vote {
+        max-width: 280px;
+        --seat-size: 46px;
+        --me-size: 54px;
+    }
+
+    .deal-table.vote .deal-table-center b {
+        font-size: 56px;
+    }
+
+    .deal-page .deal-abstain {
+        min-height: 44px;
+    }
+
+    .deal-page .deal-ballots button {
+        height: 48px;
+    }
+
+    .deal-page .deal-sheriff-grid button {
+        min-height: 44px;
+    }
+
     form.deal-content {
         padding-top: 14px;
         gap: 10px;
