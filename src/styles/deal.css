@@ -176,10 +176,34 @@ small {
     background: linear-gradient(transparent, var(--bg) 14px);
 }
 
-/* 主持人頁不固定，否則小螢幕會蓋住房號 */
+/* 主持人頁：整場都會用到的兩顆固定在底部，另外兩個用小字，小螢幕才不會蓋住房號 */
 .deal-actions.two {
-    position: static;
+    padding: 10px 20px;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
     grid-template-columns: 1fr 1fr;
+    gap: 2px 10px;
+    background: var(--bg);
+    border-top: 1px solid #7d4a48;
+}
+
+.deal-page .deal-actions.two .deal-btn {
+    min-height: 56px;
+    border-radius: 16px;
+    background: var(--panel);
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.deal-page .deal-actions.two .deal-link {
+    color: var(--text);
+    font-size: 17px;
+}
+
+/* 手機橫放，高度不夠就不固定 */
+@media (max-height: 440px) {
+    .deal-actions.two {
+        position: static;
+    }
 }
 
 .deal-actions .deal-pair .deal-btn {
@@ -603,7 +627,13 @@ small {
 }
 
 .deal-alive {
-    font-size: 18px;
+    font-size: 20px;
+}
+
+.deal-role-hint {
+    margin-top: 2px;
+    font-size: 17px;
+    color: var(--moon);
 }
 
 .deal-death {

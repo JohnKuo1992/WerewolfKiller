@@ -5,6 +5,10 @@
 			<top-bar :title="$t('全部身份')" @back="close"></top-bar>
 			<div class="deal-host-list">
 				<div class="deal-note center">{{ $t("本場房號 {pin}・請避開其他玩家", {pin: game.pin}) }}</div>
+				<div class="center" role="status">
+					<b class="deal-alive">{{ aliveText }}</b>
+					<div class="deal-role-hint">{{ $t("點號碼可以記錄出局") }}</div>
+				</div>
 				<!-- 每一格長得一樣，只用細底線分陣營，避免旁邊的人瞄到 -->
 				<div class="deal-role-list" :style="{gridTemplateRows: `repeat(${Math.ceil(roles.length / 2)}, auto)`}">
 					<button
@@ -30,10 +34,6 @@
 						<span v-if="deaths[index + 1]" class="deal-role-day">{{ $t("第{n}天", {n: deaths[index + 1].day}) }}</span>
 						<span v-else class="deal-small">{{ campOf(roleID).short }}</span>
 					</button>
-				</div>
-				<div class="center" role="status">
-					<b class="deal-alive">{{ aliveText }}</b>
-					<div class="deal-small">{{ $t("點號碼可以記錄出局") }}</div>
 				</div>
 			</div>
 			<host-script

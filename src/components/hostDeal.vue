@@ -42,12 +42,12 @@
 			</section>
 			<div v-else class="deal-small center">{{ $t("這一場沒有登記座位") }}</div>
 			<div class="deal-actions two">
-				<button type="button" class="deal-btn secondary" @click="share">{{ isCopied ? $t("已複製連結") : $t("分享連結") }}</button>
-				<button type="button" class="deal-btn secondary" @click="$router.push('/again')">{{ $t("重新發牌") }}</button>
 				<button type="button" class="deal-btn secondary" :class="{wide: !canVote(game)}" @click="confirming = 'roles'">
 					{{ $t("主持人看身份") }}
 				</button>
 				<button v-if="canVote(game)" type="button" class="deal-btn secondary" @click="isVoting = true">{{ $t("投票") }}</button>
+				<button type="button" class="deal-link" @click="share">{{ isCopied ? $t("已複製連結") : $t("分享連結") }}</button>
+				<button type="button" class="deal-link" @click="$router.push('/again')">{{ $t("重新發牌") }}</button>
 			</div>
 		</div>
 		<page-menu v-if="game" :game-roles="gameRoles"></page-menu>
