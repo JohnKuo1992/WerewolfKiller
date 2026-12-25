@@ -4,7 +4,7 @@ import {t} from "@/assets/js/i18n.js";
 /*
  * 投票的共用邏輯。一輪的代號是「第幾天-第幾次平票」，第 0 天是選警長：
  * 0-0 警長、1-0 第一日、1-1 第一日平票、1-2 第一日平票 2。
- * closed 是大家都投完了，open 是主持人開放結果了；玩家要開放後才有 votes。
+ * closed 是大家都投完了，open 是主持人完成了；玩家要等完成後才有 votes。
  * 程式只負責記錄，不限制誰能投、投給誰。
  * state 是伺服器給的 {rounds: [{id, closed, count, ...}], sheriff}。
  */
@@ -97,10 +97,10 @@ export function listDays(state, visited, current) {
 	});
 }
 
-// 打開投票時先看哪一輪：最後有人投的那一輪；結果開放了、也看過了，而且沒有平票，就是下一天。
-// unread 是結果開放了但還沒看過的那幾輪
+// 打開投票時先看哪一輪：最後有人投的那一輪；主持人完成了、也看過了，而且沒有平票，就是下一天。
+// 主持人剛加開的平票，還沒人投也算。unread 是完成了但還沒看過的那幾輪
 export function currentRound(state, unread) {
-	const last = _.last(sortRounds(state.rounds.filter((round) => round.count > 0)));
+	const last = _.last(sortRounds(state.rounds.filter((round) => round.count > 0 || parseRound(round.id).times > 0)));
 	if (!last) {
 		return "0-0";
 	}
@@ -129,6 +129,11 @@ export function tally(round, sheriff) {
 	]);
 }
 
+// 這個人的暱稱；自己就寫「你」，沒填是空字串
+export function nameFor(names, i, me) {
+	return i == me ? t("你") : (names || [])[i - 1] || "";
+}
+
 // 票數最高的號碼，平票就有好幾個
 export function topOf(round) {
 	const rows = tally(round).filter((row) => row.target > 0);
@@ -150,12 +155,4 @@ export function listColumns(state) {
 	const lastDay = Math.min(30, Math.max(3, (_.max(ids.map((id) => parseRound(id).day)) || 0) + 1));
 	const days = _.range(1, lastDay + 1).map((day) => `${day}-0`);
 	return _.map(sortRounds(_.union(days, ids).map((id) => ({id: id}))), "id");
-}
-
-// 投票歷程要不要寫出這一輪：玩家讀取過結果，或後面的也開放了，免得先被看到
-export function isShown(state, opened, id) {
-	const order = (round) => parseRound(round).day * 100 + parseRound(round).times;
-	const isLater = (round) => round.open && order(round.id) > order(id);
-	const round = findRound(state, id);
-	return round.votes !== undefined && (opened.indexOf(id) >= 0 || _.some(state.rounds, isLater));
 }

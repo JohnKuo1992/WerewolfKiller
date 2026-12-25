@@ -46,13 +46,13 @@
 				{{ node.number }}
 			</text>
 			<path v-if="node.kind == 'dead'" class="strike" :d="`M${node.x - 10} ${node.y}h20`" />
-			<!-- 實際是 8px。有些瀏覽器會限制最小字級，所以用 16px 再縮一半 -->
 			<text
 				v-for="(text, index) in node.texts"
 				:key="'text' + index"
 				:class="{small: text.isSmall}"
-				font-size="16"
-				:transform="`translate(${text.x} ${text.y}) scale(${text.isSmall ? 0.5 : 1})`"
+				:font-size="text.isSmall ? SMALL : 16"
+				:x="text.x"
+				:y="text.y"
 			>
 				{{ text.value }}
 			</text>
@@ -67,13 +67,25 @@
 <script>
 import * as _ from "lodash-es";
 import {listText, t} from "@/assets/js/i18n.js";
-import {COLORS, drawArrow, seatLabel, STAR} from "@/assets/js/voting.js";
+import {COLORS, drawArrow, nameFor, seatLabel, STAR} from "@/assets/js/voting.js";
 
 const CENTER = {x: 175, y: 190};
-const RING = {x: 116, y: 136};
+const RING = {x: 104, y: 138};
 
-// 16px 的字大概多寬
-const widthOf = (char) => (/[\u2e80-\uffff]/.test(char) ? 16 : 9);
+// 暱稱和「誰投他」的字級
+const SMALL = 13;
+// 左右兩邊的字最多多寬
+const SIDE = 54;
+
+// 一行字大概多寬
+const widthOfChar = (char) => (/[\u2e80-\uffff]/.test(char) ? 1 : /[MWmw@%]/.test(char) ? 0.96 : /[A-Z]/.test(char) ? 0.74 : 0.58);
+const widthOf = (text, size) => _.sumBy(Array.from(text), widthOfChar) * size;
+
+// 太長的暱稱拆成兩行
+function wrapName(name) {
+	const chars = Array.from(name);
+	return widthOf(name, SMALL) <= SIDE ? [name] : _.map(_.chunk(chars, Math.ceil(chars.length / 2)), (part) => part.join(""));
+}
 
 export default {
 	props: {
@@ -81,9 +93,11 @@ export default {
 		sheriff: {type: Number, required: true},
 		// 自己的號碼，排在正下方；0 是主持人，改放 1 號
 		number: {type: Number, required: true},
+		names: {type: Array, required: true},
 	},
 	data: function() {
 		return {
+			SMALL: SMALL,
 			star: STAR,
 			gold: [["#fffbe0", 0], ["#ffe27a", 0.22], ["#e9ae2c", 0.48], ["#fff0a8", 0.62], ["#c98a1a", 0.82], ["#8f5a0c", 1]],
 			// 只看跟幾號有關的線，0 是全部
@@ -115,14 +129,15 @@ export default {
 			return _.sortBy(lines, "isHot");
 		},
 		nodes: function() {
-			return this.round.votes.map((target, i) => this.drawNode(i + 1, target));
+			var labels = this.placeLabels();
+			return this.round.votes.map((target, i) => this.drawNode(i + 1, target, labels[i + 1]));
 		},
-		// 字比較多時才加高
+		// 上下留多少，看字排到哪裡
 		top: function() {
-			return Math.min(0, ..._.flatMap(this.nodes, "texts").map((text) => text.y - 18));
+			return Math.min(...this.nodes.map((node) => node.y - node.r), ..._.flatMap(this.nodes, "texts").map((text) => text.y - 16)) - 4;
 		},
 		bottom: function() {
-			return Math.max(388, ..._.flatMap(this.nodes, "texts").map((text) => text.y + 14));
+			return Math.max(...this.nodes.map((node) => node.y + node.r), ..._.flatMap(this.nodes, "texts").map((text) => text.y)) + 10;
 		},
 	},
 	methods: {
@@ -137,7 +152,7 @@ export default {
 			return this.isHot(number, votes[number - 1]) || votes[this.focus - 1] == number;
 		},
 		radius: function(number) {
-			return number == this.number ? 21 : 15;
+			return number == this.number ? 21 : 16;
 		},
 		angle: function(number) {
 			return ((number - (this.number || 1)) / this.round.votes.length) * 2 * Math.PI;
@@ -162,7 +177,7 @@ export default {
 				}),
 			};
 		},
-		drawNode: function(number, target) {
+		drawNode: function(number, target, texts) {
 			var isMe = number == this.number;
 			var isDead = (this.round.dead || []).indexOf(number) >= 0;
 			var voters = this.voters[number] || [];
@@ -180,39 +195,75 @@ export default {
 				r: this.radius(number),
 				kind: kind,
 				color: this.colors[target],
-				texts: this.drawTexts(number, isMe, voters),
+				texts: texts,
 				label: seatLabel(number, [
-					isMe && t("你"),
+					nameFor(this.names, number, this.number),
 					number == this.sheriff && t("警長"),
 					did,
 					voters.length > 0 && t("得到 {n} 票：{list} 號", {n: voters.length, list: listText(voters)}),
 				]),
 			});
 		},
-		// 圓圈外側的字：你、幾票、幾號投的；左右兩邊比較窄，每行少放一點
-		drawTexts: function(number, isMe, voters) {
-			var sin = Math.abs(Math.sin(this.angle(number)));
-			var cos = Math.abs(Math.cos(this.angle(number)));
-			var texts = isMe ? [{value: t("你"), height: 17}] : [];
+		// 圓圈外側的字：暱稱、幾票、幾號投的
+		listTexts: function(number, isSide) {
+			var name = nameFor(this.names, number, this.number);
+			var voters = this.voters[number] || [];
+			var texts =
+				number == this.number
+					? [{value: name, height: 18}]
+					: wrapName(name).filter(Boolean).map((part) => ({value: part, height: 15, isSmall: true}));
 			if (voters.length > 0) {
-				texts.push({value: t("{n} 票#連線圖上", {n: voters.length}), height: isMe ? 24 : 17});
-				var rows = _.chunk(voters, sin > 0.95 ? 2 : cos > 0.95 ? 6 : 4);
+				texts.push({value: t("{n} 票#連線圖上", {n: voters.length}), height: 19});
+				// 左右兩邊比較窄，每行少放一點
+				var rows = _.chunk(voters, isSide ? 3 : 5);
 				rows.forEach((row, i) => {
-					var value = (i == 0 ? t("（") : "") + listText(row) + (i == rows.length - 1 ? t("）") : t("、"));
-					texts.push({value: value, height: 10, isSmall: true});
+					texts.push({value: listText(row) + (i < rows.length - 1 ? t("、") : ""), height: 15, isSmall: true});
 				});
 			}
-			var height = _.sumBy(texts, "height");
-			var full = Math.max(0, ...texts.map((text) => _.sumBy(text.value, widthOf) * (text.isSmall ? 0.5 : 1)));
-			var width = Math.min(42, full);
-			var place = this.place(number, this.radius(number) + 4 + (width / 2) * sin + (height / 2) * cos);
-			var y = place.y - height / 2;
-			// 十幾票時字比較寬，不要超出左右兩邊
-			var x = _.clamp(place.x, 3 + full / 2, 347 - full / 2);
-			return texts.map((text) => {
-				y += text.height;
-				return {value: text.value, isSmall: text.isSmall, x: x, y: _.round(y - (text.isSmall ? 2.2 : 3.7), 1)};
+			return texts;
+		},
+		// 從左右兩側開始，往上、往下一個一個排；會疊到別的字或圓圈，就再往外移
+		placeLabels: function() {
+			var numbers = _.range(1, this.round.votes.length + 1);
+			var circles = numbers.map((number) => {
+				var {x, y} = this.place(number, 0);
+				var r = this.radius(number);
+				return {number: number, left: x - r, right: x + r, top: y - r, bottom: y + r};
 			});
+			var boxes = [];
+			var labels = {};
+			// 先排左右兩邊，再排只有暱稱的，最後才排有票數的，暱稱才會貼著自己的號碼
+			var isAtSide = (number) => Math.abs(Math.sin(this.angle(number))) > 0.8;
+			var order = _.sortBy(numbers, [
+				(number) => !isAtSide(number),
+				(number) => !isAtSide(number) && _.includes(this.round.votes, number),
+				(number) => _.round(Math.abs(Math.cos(this.angle(number))), 3),
+			]);
+			order.forEach((number) => {
+				var sin = Math.sin(this.angle(number));
+				var cos = Math.cos(this.angle(number));
+				var isSide = isAtSide(number);
+				var texts = this.listTexts(number, isSide);
+				var height = _.sumBy(texts, "height");
+				var width = Math.max(0, ...texts.map((text) => widthOf(text.value, text.isSmall ? SMALL : 16)));
+				var node = this.place(number, 0);
+				var r = this.radius(number);
+				var x = isSide ? node.x - Math.sign(sin) * (r + 5 + width / 2) : node.x - sin * (texts.length > 1 ? r + width / 2 - 4 : 14);
+				// 十幾票時字比較寬，不要超出左右兩邊
+				x = _.clamp(x, 3 + width / 2, 347 - width / 2);
+				var top = (isSide ? node.y + cos * 8 : node.y + Math.sign(cos) * (r + 3 + height / 2)) - height / 2;
+				var isHit = (box) =>
+					box.left < x + width / 2 + 2 && box.right > x - width / 2 - 2 && box.top < top + height && box.bottom > top;
+				while (height > 0 && (_.some(boxes, isHit) || _.some(circles, isHit))) {
+					top += cos > 0 ? 3 : -3;
+				}
+				boxes.push({left: x - width / 2, right: x + width / 2, top: top, bottom: top + height});
+				labels[number] = texts.map((text) => {
+					top += text.height;
+					return {value: text.value, isSmall: text.isSmall, x: _.round(x, 1), y: _.round(top - 3.5, 1)};
+				});
+			});
+			return labels;
 		},
 	},
 };

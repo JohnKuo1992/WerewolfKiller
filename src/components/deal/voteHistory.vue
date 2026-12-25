@@ -1,7 +1,7 @@
 <template>
 	<section class="deal-result deal-history">
 		<div class="deal-result-head">
-			<h2>{{ $t("投票歷程") }}</h2>
+			<h2>{{ $t("所有投票歷程") }}</h2>
 			<span class="deal-small">{{ isWide ? $t("左右滑看更多") : $t("號碼是他投給誰") }}</span>
 		</div>
 		<!-- 一排是一位玩家，一欄是一輪；左邊的號碼固定不動 -->
@@ -30,7 +30,7 @@
 <script>
 import sheriffStar from "@/components/deal/sheriffStar.vue";
 import {t} from "@/assets/js/i18n.js";
-import {findRound, isShown, listColumns, parseRound, roundName, seatLabel, tieName} from "@/assets/js/voting.js";
+import {findRound, listColumns, parseRound, roundName, seatLabel, tieName} from "@/assets/js/voting.js";
 
 // 有暱稱時左邊那一欄多寬、每一輪最少要多寬
 const NAME_WIDTH = 82;
@@ -40,8 +40,6 @@ export default {
 	components: {sheriffStar},
 	props: {
 		state: {type: Object, required: true},
-		// 按過「讀取投票結果」的那幾輪
-		opened: {type: Array, required: true},
 		playerNum: {type: Number, required: true},
 		number: {type: Number, required: true},
 		// 有給就把暱稱寫在號碼旁邊
@@ -57,9 +55,6 @@ export default {
 		// 放不下就左右滑
 		isWide: function() {
 			return this.names ? NAME_WIDTH + this.columns.length * COLUMN_WIDTH > this.width : this.columns.length > 4;
-		},
-		shown: function() {
-			return this.columns.filter((id) => isShown(this.state, this.opened, id));
 		},
 	},
 	watch: {
@@ -87,10 +82,11 @@ export default {
 			return parseRound(id).times > 0 ? tieName(id) : roundName(id);
 		},
 		cell: function(id, i) {
-			if (this.shown.indexOf(id) < 0) {
+			var round = findRound(this.state, id);
+			// 主持人還沒完成的那一輪，玩家還看不到
+			if (!round.votes) {
 				return {type: "none", text: "–"};
 			}
-			var round = findRound(this.state, id);
 			var vote = round.votes[i - 1];
 			if (vote > 0) {
 				return {type: "vote", text: vote};

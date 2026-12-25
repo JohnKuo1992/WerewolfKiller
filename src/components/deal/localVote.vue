@@ -52,19 +52,11 @@
 					{{ $t("平票") }}<small>{{ $t("加開一欄") }}</small>
 				</button>
 			</div>
-			<div class="deal-records">
+			<vote-list :rows="rows" :names="names" :number="number">
 				<div v-if="isEmpty" class="deal-note center">{{ $t("記下的票會出現在這裡") }}</div>
-				<div v-for="row in rows" :key="row.target" class="deal-record">
-					<b v-if="row.target > 0" class="target">{{ row.target }}<small>{{ nameOf(row.target) }}</small></b>
-					<b v-else class="target none">{{ $t("棄票") }}</b>
-					<span>{{ $t("{n} 票", {n: row.voters.length}) }}</span>
-					<div>
-						<b v-for="i in row.voters" :key="i">{{ i }}<small>{{ nameOf(i) }}</small></b>
-					</div>
-				</div>
-			</div>
+			</vote-list>
 			<template v-if="hasVotes">
-				<vote-history :state="history" :opened="opened" :player-num="playerNum" :number="number" :names="names"></vote-history>
+				<vote-history :state="history" :player-num="playerNum" :number="number" :names="names"></vote-history>
 				<div class="deal-note center">{{ $t("只存在你的手機，其他人看不到") }}</div>
 			</template>
 
@@ -99,7 +91,8 @@ import topBar from "@/components/deal/topBar.vue";
 import memoSheet from "@/components/deal/memoSheet.vue";
 import roundTabs from "@/components/deal/roundTabs.vue";
 import voteHistory from "@/components/deal/voteHistory.vue";
-import {COLORS, drawArrow, lastRound, nextTry, parseRound, roundName, seatLabel, tally} from "@/assets/js/voting.js";
+import voteList from "@/components/deal/voteList.vue";
+import {COLORS, drawArrow, lastRound, nameFor, nextTry, parseRound, roundName, seatLabel, tally} from "@/assets/js/voting.js";
 import {getRecords, saveRecords} from "@/assets/js/room.js";
 
 const SIZE = {width: 350, height: 356};
@@ -109,7 +102,7 @@ const RING = {x: 130, y: 140};
 const targetsOf = (votes) => _.sortBy(_.uniq(votes.filter((vote) => vote > 0)));
 
 export default {
-	components: {confirmDialog, topBar, memoSheet, roundTabs, voteHistory},
+	components: {confirmDialog, topBar, memoSheet, roundTabs, voteHistory, voteList},
 	mixins: [overlay],
 	emits: ["fail"],
 	props: {
@@ -154,9 +147,6 @@ export default {
 				rounds = _.reject(rounds, {id: this.round}).concat({id: this.round, count: 1, votes: this.votes});
 			}
 			return {rounds: rounds, sheriff: 0};
-		},
-		opened: function() {
-			return _.map(this.history.rounds, "id");
 		},
 		// 每個人投給誰：null 還沒記、0 棄票
 		votes: function() {
@@ -208,7 +198,7 @@ export default {
 		seatLabel: seatLabel,
 		roundName: roundName,
 		nameOf: function(i) {
-			return i == this.number ? t("你") : this.names[i - 1];
+			return nameFor(this.names, i, this.number);
 		},
 		place: function(i) {
 			var angle = ((i - this.number) / this.playerNum) * 2 * Math.PI;

@@ -17,7 +17,6 @@ const TOKEN_KEY = "wkap.token";
 const NAME_KEY = "wkap.name";
 // 暱稱最多幾個字，跟伺服器一樣
 export const MAX_NAME = 6;
-const VIEW_KEY = "wkap.resultView";
 const TIMEOUT = 8000;
 // 沒送出去的票，隔多久再試一次
 const RESEND_MS = 15000;
@@ -108,7 +107,7 @@ export async function getAllRoles(game) {
 	return {roles: data.roles.map(roleByCode), names: data.names};
 }
 
-// 投票：action 是 ballots 看目前的票、unlock 解鎖、sheriff 設警長、open 開放給玩家看結果。
+// 投票：action 是 ballots 看目前的票、unlock 解鎖、sheriff 設警長、open 完成投票，玩家就看得到結果、tie 平票加開一輪。
 // 每次都帶上誰出局、在第幾天，伺服器才知道不用等他們投
 export function hostVotes(game, action, data) {
 	return call(game.code + "/" + action, Object.assign({hostKey: game.hostKey, out: _.mapValues(game.deaths, "day")}, data));
@@ -130,26 +129,6 @@ export function saveName(name) {
 		localStorage.setItem(NAME_KEY, name);
 	} catch (e) {
 		// 存不了就下次再填
-	}
-}
-
-// 投票結果上次看的是 image 圖像還是 text 文字
-let resultView = "";
-
-export function getResultView() {
-	try {
-		return resultView || localStorage.getItem(VIEW_KEY) || "";
-	} catch (e) {
-		return "";
-	}
-}
-
-export function saveResultView(view) {
-	resultView = view;
-	try {
-		localStorage.setItem(VIEW_KEY, view);
-	} catch (e) {
-		// 存不了就只在這次開著頁面時有效
 	}
 }
 
@@ -229,8 +208,10 @@ function withPending(code, state, number, isOffline) {
 	const rounds = state.rounds.filter((round) => !_.has(votes, round.id));
 	_.each(votes, (target, id) => {
 		const others = _.without(_.range(1, parseInt(code.slice(-1), 16) + 1), ...(state.empty || []));
-		const round = Object.assign({id: id, closed: false, open: false, count: 1, dead: [], waiting: others}, _.find(state.rounds, {id: id}));
-		rounds.push(Object.assign(round, {mine: target, unsent: true, waiting: _.without(round.waiting, number)}));
+		const known = {id: id, closed: false, open: false, count: 0, mine: null, dead: [], waiting: others};
+		const round = Object.assign(known, _.find(state.rounds, {id: id}));
+		const count = round.count + (round.mine === null ? 1 : 0);
+		rounds.push(Object.assign(round, {mine: target, unsent: true, count: count, waiting: _.without(round.waiting, number)}));
 	});
 	return Object.assign({}, state, {rounds: rounds, isOffline: isOffline});
 }
@@ -246,7 +227,7 @@ function serverRoom(code) {
 	return {
 		// 有登記座位，才有暱稱，座位也可能被釋放
 		hasSeats: true,
-		// 按過「讀取投票結果」的那幾輪
+		// 看過結果的那幾輪
 		opened: opened,
 		votes: async (pin, number) => {
 			try {

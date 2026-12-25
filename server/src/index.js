@@ -5,8 +5,8 @@ import {DurableObject} from "cloudflare:workers";
  * 每支手機有自己的 token，一個號碼只能登記給一個 token，而且只拿得到自己那一張牌。
  *
  * 投票：一輪的代號是「第幾天-第幾次平票」，第 0 天是選警長，例如 0-0 警長、1-0 第一日、1-1 第一日平票。
- * 這裡只負責記錄，不管現場的規則：每一輪都能投、每個號碼都能選，誰先投就開那一輪。
- * 誰投給誰只有主持人看得到，主持人開放那一輪之後，玩家才讀得到。
+ * 這裡只負責記錄，不管現場的規則：每一輪都能投、每個號碼都能選，誰先投就開那一輪；平票由主持人加開。
+ * 誰投給誰只有主持人看得到，主持人完成那一輪之後，玩家才看得到。
  *
  * mode 是主持人發牌前選的玩法：local 現場玩家（不用連線投票）、online 線上會議玩家。
  */
@@ -21,7 +21,7 @@ const ID_CHARS = "abcdefghijkmnpqrstuvwxyz23456789";
 const ID_PATTERN = /^[a-z0-9]{9}[6-9a-f]$/;
 const TOKEN_PATTERN = /^[0-9a-f]{32}$/;
 const ROUND_PATTERN = /^([0-9]|[12][0-9]|30)-([0-9]|[1-9][0-9])$/;
-const HOST_ACTIONS = ["host", "roles", "release", "ballots", "unlock", "sheriff", "open"];
+const HOST_ACTIONS = ["host", "roles", "release", "ballots", "unlock", "sheriff", "open", "tie"];
 const MODES = ["local", "online"];
 
 function json(data, status = 200) {
@@ -125,7 +125,7 @@ function showRounds(game, extra) {
 		id,
 		// 大家都投完了
 		closed: round.closed,
-		// 主持人開放給玩家看了
+		// 主持人完成了，玩家看得到結果
 		open: Boolean(round.open),
 		count: round.votes.filter((vote) => vote !== null).length,
 		waiting: listWaiting(game, id),
@@ -252,7 +252,7 @@ export class Game extends DurableObject {
 					return error;
 				}
 			}
-			// 主持人開放之前，誰投給誰都不會送出去，玩家沒辦法先偷看
+			// 主持人完成之前，誰投給誰都不會送出去，玩家沒辦法先偷看
 			const mineOnly = (round) => ({...(round.open ? {votes: round.votes} : {}), mine: round.votes[mine]});
 			return [200, {...showRounds(game, mineOnly), names: listNames(game)}];
 		}
@@ -289,7 +289,11 @@ export class Game extends DurableObject {
 		if (action === "unlock" && round && isSeatNumber(game, body.number)) {
 			round.votes[body.number - 1] = null;
 		}
-		// 開放後才投的票，玩家也會看到
+		// 平票，加開一輪；玩家看到多了一輪就會換過去
+		if (action === "tie" && ROUND_PATTERN.test(body.round) && !round) {
+			addRound(game, body.round);
+		}
+		// 完成後才補投的票，玩家也會看到
 		if (action === "open" && round) {
 			round.open = true;
 		}
@@ -306,10 +310,13 @@ export class Game extends DurableObject {
 		}
 		return [
 			200,
-			showRounds(game, (item) => ({
-				votes: item.votes,
-				locked: item.votes.flatMap((vote, i) => (vote === null ? [] : [i + 1])),
-			})),
+			{
+				...showRounds(game, (item) => ({
+					votes: item.votes,
+					locked: item.votes.flatMap((vote, i) => (vote === null ? [] : [i + 1])),
+				})),
+				names: listNames(game),
+			},
 		];
 	}
 
