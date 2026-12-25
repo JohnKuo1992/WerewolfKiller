@@ -25,7 +25,7 @@
 					<path fill="#f4d77a" d="M164 182h11v13h-11zM224 187h9v10h-9z" />
 				</svg>
 				<h1>{{ $t("狼人殺") }}</h1>
-				<div>{{ $t("輔助程式") }}・wkap.fun</div>
+				<div>{{ $t("輔助程式") }}<br />WerewolfCards.com</div>
 			</header>
 
 			<div class="deal-players">

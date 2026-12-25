@@ -1,14 +1,28 @@
-# 座位登記的伺服器（Cloudflare Workers）
+# 網站和座位登記的伺服器（Cloudflare Workers）
 name = "wkap-seats"
 main = "src/index.js"
 compatibility_date = "2026-01-01"
-# 只接管 wkap.fun/api/ 開頭的網址，其他頁面照舊由 GitHub Pages 提供
 workers_dev = false
-routes = [{ pattern = "wkap.fun/api/*", zone_name = "wkap.fun" }]
+# werewolfcards.com 整個網站都在這裡；wkap.fun 只接管 /api/ 開頭的網址，其他頁面照舊由 GitHub Pages 提供
+routes = [
+    { pattern = "werewolfcards.com", custom_domain = true },
+    { pattern = "www.werewolfcards.com", custom_domain = true },
+    { pattern = "wkap.fun/api/*", zone_name = "wkap.fun" },
+]
+
+# 部署前先打包網頁
+[build]
+command = "cd .. && npm ci && npm run build"
+
+# 首頁和 /api/ 先經過 src/index.js，其他檔案直接給
+[assets]
+directory = "../dist"
+binding = "ASSETS"
+run_worker_first = ["/", "/api/*"]
 
 [vars]
 # 只有這些網站的頁面可以使用，用空白分開；換網域時要加進來
-ALLOWED_ORIGINS = "https://wkap.fun"
+ALLOWED_ORIGINS = "https://werewolfcards.com https://wkap.fun"
 
 # 每一場遊戲是一個獨立的 Durable Object，同一場的要求會排隊處理，不會兩個人同時搶到同一個號碼
 [[durable_objects.bindings]]
