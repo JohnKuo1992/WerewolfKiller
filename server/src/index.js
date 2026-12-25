@@ -6,7 +6,9 @@ import {DurableObject} from "cloudflare:workers";
  *
  * 投票：一輪的代號是「第幾天-第幾次平票」，第 0 天是選警長，例如 0-0 警長、1-0 第一日、1-1 第一日平票。
  * 這裡只負責記錄，不管現場的規則：每一輪都能投、每個號碼都能選，誰先投就開那一輪。
- * 大家都投完就公布誰投給誰；還沒投完時，投過的人也可以要求先讀取。
+ * 誰投給誰只有主持人看得到，主持人開放那一輪之後，玩家才讀得到。
+ *
+ * mode 是主持人發牌前選的玩法：local 現場玩家（不用連線投票）、online 線上會議玩家。
  */
 
 const ROLES = ["WK", "WW", "GR", "WB", "WF", "SE", "WC", "HT", "GD", "KT", "MG", "VL"];
@@ -19,7 +21,8 @@ const ID_CHARS = "abcdefghijkmnpqrstuvwxyz23456789";
 const ID_PATTERN = /^[a-z0-9]{9}[6-9a-f]$/;
 const TOKEN_PATTERN = /^[0-9a-f]{32}$/;
 const ROUND_PATTERN = /^([0-9]|[12][0-9]|30)-([0-9]|[1-9][0-9])$/;
-const HOST_ACTIONS = ["host", "roles", "release", "ballots", "unlock", "sheriff"];
+const HOST_ACTIONS = ["host", "roles", "release", "ballots", "unlock", "sheriff", "open"];
+const MODES = ["local", "online"];
 
 function json(data, status = 200) {
 	return Response.json(data, {status, headers: {"cache-control": "no-store"}});
@@ -73,7 +76,7 @@ function getRound(game, id) {
 
 // votes 是每位玩家投給幾號：null 還沒投、0 棄票
 function addRound(game, id) {
-	return (game.rounds[id] = {votes: game.seats.map(() => null), closed: false, out: [], sheriff: 0});
+	return (game.rounds[id] = {votes: game.seats.map(() => null), closed: false, open: false, out: [], sheriff: 0});
 }
 
 // 投這一輪時已經出局；選警長時還沒公布第一晚誰出局，所以大家都能投
@@ -94,7 +97,7 @@ function listDead(game, id) {
 	return game.seats.flatMap((seat, i) => (game.rounds[id].votes[i] === null && isOut(game, id, i + 1) ? [i + 1] : []));
 }
 
-// 大家都投完的那幾輪就公布，回傳有沒有改變。公布後不會收回，晚到的票還是能補上
+// 大家都投完的那幾輪就算投完，回傳有沒有改變。之後不會收回，晚到的票還是能補上
 function settle(game) {
 	const ready = Object.entries(game.rounds).filter(
 		([id, round]) => !round.closed && round.votes.some((vote) => vote !== null) && listWaiting(game, id).length === 0
@@ -116,16 +119,20 @@ function cleanOut(game, out) {
 	);
 }
 
-// 給玩家或主持人看的投票狀況；還沒公布的只說誰還沒投，extra 補上各自能看的部分
+// 給玩家或主持人看的投票狀況；extra 補上各自能看的部分
 function showRounds(game, extra) {
 	const rounds = Object.entries(game.rounds).map(([id, round]) => ({
 		id,
+		// 大家都投完了
 		closed: round.closed,
+		// 主持人開放給玩家看了
+		open: Boolean(round.open),
 		count: round.votes.filter((vote) => vote !== null).length,
 		waiting: listWaiting(game, id),
 		dead: listDead(game, id),
-		...(round.closed ? {votes: round.votes, out: round.out, sheriff: round.sheriff} : {}),
-		...extra(round, id),
+		out: round.out,
+		sheriff: round.closed ? round.sheriff : game.sheriff,
+		...extra(round),
 	}));
 	return {rounds, sheriff: game.sheriff, empty: game.seats.flatMap((seat, i) => (seat ? [] : [i + 1]))};
 }
@@ -133,12 +140,12 @@ function showRounds(game, extra) {
 export class Game extends DurableObject {
 	wrongPins = new Map();
 
-	async create(cards, lastPin) {
+	async create(cards, lastPin, mode) {
 		let pin;
 		do {
 			pin = String(randomInt(10000)).padStart(4, "0");
 		} while (pin === lastPin);
-		const game = {pin, hostKey: randomHex(), cards: shuffle(cards), seats: cards.map(() => null)};
+		const game = {pin, mode, hostKey: randomHex(), cards: shuffle(cards), seats: cards.map(() => null)};
 		await this.ctx.storage.put("game", game);
 		await this.ctx.storage.setAlarm(Date.now() + KEEP_MS);
 		return {pin, hostKey: game.hostKey};
@@ -170,6 +177,7 @@ export class Game extends DurableObject {
 		}
 		game.rounds = game.rounds || {};
 		game.sheriff = game.sheriff || 0;
+		game.mode = game.mode || "online";
 		game.out = game.out || {};
 		if (HOST_ACTIONS.includes(action)) {
 			return this.handleHost(game, action, body);
@@ -194,6 +202,7 @@ export class Game extends DurableObject {
 					taken: game.seats.flatMap((seat, i) => (seat && i !== mine ? [i + 1] : [])),
 					mine: mine + 1,
 					viewed: mine >= 0 && game.seats[mine].viewed,
+					mode: game.mode,
 				},
 			];
 		}
@@ -220,7 +229,7 @@ export class Game extends DurableObject {
 				game.seats[index].name = cleanName(body.name);
 				await this.ctx.storage.put("game", game);
 			}
-			return [200, {viewed: game.seats[index].viewed, roles: [...new Set(game.cards)].sort()}];
+			return [200, {viewed: game.seats[index].viewed, roles: [...new Set(game.cards)].sort(), mode: game.mode}];
 		}
 		if (action === "card") {
 			// 帶上自己以為的號碼，避免座位被釋放又換坐後，拿到不是畫面上那個號碼的牌
@@ -243,11 +252,8 @@ export class Game extends DurableObject {
 					return error;
 				}
 			}
-			// 投過的人可以先讀取還沒投完的那幾輪；沒投的人不行，免得看完別人的才投
-			const read = Array.isArray(body.read) ? body.read : [];
-			const early = (round, id) =>
-				read.includes(id) && round.votes[mine] !== null ? {votes: round.votes, out: [], sheriff: game.sheriff} : {};
-			const mineOnly = (round, id) => ({...(round.closed ? {} : early(round, id)), mine: round.votes[mine]});
+			// 主持人開放之前，誰投給誰都不會送出去，玩家沒辦法先偷看
+			const mineOnly = (round) => ({...(round.open ? {votes: round.votes} : {}), mine: round.votes[mine]});
 			return [200, {...showRounds(game, mineOnly), names: listNames(game)}];
 		}
 		return [404, {error: "bad"}];
@@ -283,9 +289,13 @@ export class Game extends DurableObject {
 		if (action === "unlock" && round && isSeatNumber(game, body.number)) {
 			round.votes[body.number - 1] = null;
 		}
+		// 開放後才投的票，玩家也會看到
+		if (action === "open" && round) {
+			round.open = true;
+		}
 		if (action === "sheriff" && (body.number === 0 || isSeatNumber(game, body.number))) {
 			game.sheriff = body.number;
-			// 選警長那幾輪公布時還沒有警長，選好才補上；白天投過票以後就是移交，不用補
+			// 選警長那幾輪投完時還沒有警長，選好才補上；白天投過票以後就是移交，不用補
 			const closed = Object.entries(game.rounds).filter(([, item]) => item.closed);
 			if (closed.every(([id]) => id.startsWith("0-"))) {
 				closed.forEach(([, item]) => (item.sheriff = body.number));
@@ -348,10 +358,11 @@ async function handleRequest(request, env) {
 		if (!isValidDeck(body.cards)) {
 			return fail(400, "bad");
 		}
+		const mode = MODES.includes(body.mode) ? body.mode : "online";
 		// 最後一個字是人數，掃碼後不用等連線就能畫出座位
 		const code =
 			Array.from({length: 9}, () => ID_CHARS[randomInt(ID_CHARS.length)]).join("") + body.cards.length.toString(16);
-		return json({code, ...(await env.GAMES.getByName(code).create(body.cards, body.lastPin))});
+		return json({code, ...(await env.GAMES.getByName(code).create(body.cards, body.lastPin, mode))});
 	}
 	if (!ID_PATTERN.test(id) || !action) {
 		return fail(404, "gone");

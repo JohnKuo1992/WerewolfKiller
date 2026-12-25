@@ -4,7 +4,8 @@ import {t} from "@/assets/js/i18n.js";
 /*
  * 投票的共用邏輯。一輪的代號是「第幾天-第幾次平票」，第 0 天是選警長：
  * 0-0 警長、1-0 第一日、1-1 第一日平票、1-2 第一日平票 2。
- * closed 是大家都投完了；還沒投完就先讀取的，也會有 votes；程式只負責記錄，不限制誰能投、投給誰。
+ * closed 是大家都投完了，open 是主持人開放結果了；玩家要開放後才有 votes。
+ * 程式只負責記錄，不限制誰能投、投給誰。
  * state 是伺服器給的 {rounds: [{id, closed, count, ...}], sheriff}。
  */
 
@@ -42,11 +43,25 @@ export function tieName(id) {
 }
 
 export function findRound(state, id) {
-	return _.find(state && state.rounds, {id: id}) || {id: id, closed: false, count: 0, mine: null, waiting: [], locked: [], votes: []};
+	return _.find(state && state.rounds, {id: id}) || {id: id, closed: false, open: false, count: 0, mine: null, waiting: [], locked: [], votes: []};
 }
 
 function sortRounds(rounds) {
 	return _.sortBy(rounds, [(round) => parseRound(round.id).day, (round) => parseRound(round.id).times]);
+}
+
+// 這幾輪裡最後的一輪，沒有就是空字串
+export function lastRound(ids) {
+	return _.get(_.last(sortRounds(ids.map((id) => ({id: id})))), "id", "");
+}
+
+// 投票桌上第 i 號的位置：自己固定在正下方，其他人順時針排
+export function ringStyle(i, me, total) {
+	const angle = ((i - me) / total) * 2 * Math.PI;
+	return {
+		left: `calc(50% + (50% - var(--seat-size) / 2) * ${(-Math.sin(angle)).toFixed(4)})`,
+		top: `calc(50% + (50% - var(--seat-size) / 2) * ${Math.cos(angle).toFixed(4)})`,
+	};
 }
 
 // 上方可以選的每一天：至少到第三日，之後跟著進度往後加。
@@ -61,18 +76,17 @@ export function listDays(state, visited, current) {
 	});
 }
 
-// 打開投票時先看哪一輪：還有人沒投的、剛剛平票的；都沒有就是下一天
-export function currentRound(state) {
-	const sorted = sortRounds(state.rounds);
-	const open = _.findLast(sorted, (round) => !round.closed && round.count > 0);
-	const last = _.findLast(sorted, "closed");
-	if (open) {
-		return open.id;
+// 打開投票時先看哪一輪：最後有人投的那一輪；結果開放了、也看過了，而且沒有平票，就是下一天。
+// unread 是結果開放了但還沒看過的那幾輪
+export function currentRound(state, unread) {
+	const last = _.last(sortRounds(state.rounds.filter((round) => round.count > 0)));
+	if (!last) {
+		return "0-0";
 	}
-	if (last && topOf(last).length > 1) {
+	if (!last.open || _.includes(unread, last.id) || topOf(last).length > 1) {
 		return last.id;
 	}
-	return last ? `${Math.min(30, parseRound(last.id).day + 1)}-0` : "0-0";
+	return `${Math.min(30, parseRound(last.id).day + 1)}-0`;
 }
 
 // 投票結果，票多的在前面，同票時有 sheriff（警長）投的先：[{target, voters}]；target 是 0 表示棄票、-1 表示沒投（大家都投完才列）
@@ -117,10 +131,10 @@ export function listColumns(state) {
 	return _.map(sortRounds(_.union(days, ids).map((id) => ({id: id}))), "id");
 }
 
-// 投票歷程要不要寫出這一輪：玩家讀取過結果，或後面的已經投完，免得先被看到
+// 投票歷程要不要寫出這一輪：玩家讀取過結果，或後面的也開放了，免得先被看到
 export function isShown(state, opened, id) {
 	const order = (round) => parseRound(round).day * 100 + parseRound(round).times;
-	const isLater = (round) => round.closed && order(round.id) > order(id);
+	const isLater = (round) => round.open && order(round.id) > order(id);
 	const round = findRound(state, id);
-	return round.votes !== undefined && (opened.indexOf(id) >= 0 || (round.closed && _.some(state.rounds, isLater)));
+	return round.votes !== undefined && (opened.indexOf(id) >= 0 || _.some(state.rounds, isLater));
 }

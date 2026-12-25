@@ -52,8 +52,8 @@
 						<span><sheriff-star></sheriff-star>{{ $t("警長") }}</span>
 					</div>
 				</template>
-				<!-- 投完就能讀取結果；出局的人不投，大家都投完後也看得到 -->
-				<template v-if="room.hasRecords && (isFixed || current.closed)">
+				<!-- 投完後等主持人開放，就能讀取結果；出局的人不投，開放後也看得到 -->
+				<template v-if="isFixed || current.open">
 					<vote-result
 						v-if="isOpened"
 						:title="isTie ? $t('{name} 結果', {name: name}) : $t('{name}結果', {name: name})"
@@ -62,9 +62,9 @@
 						:number="number"
 					></vote-result>
 					<div v-if="!isOpened || !current.closed" class="deal-open-result">
-						<button v-if="!isOpened" type="button" class="deal-btn" :disabled="!canRead" @click="tryRead">
+						<button v-if="!isOpened" type="button" class="deal-btn" :disabled="!current.open" @click="read">
 							{{ $t("讀取投票結果") }}
-							<svg aria-hidden="true" width="18" height="12" viewBox="0 0 18 12">
+							<svg v-if="current.open" aria-hidden="true" width="18" height="12" viewBox="0 0 18 12">
 								<path d="M2 2l7 7l7 -7" fill="none" stroke="currentColor" stroke-width="2.6" />
 							</svg>
 						</button>
@@ -76,7 +76,6 @@
 					</div>
 				</template>
 				<vote-history
-					v-if="room.hasRecords"
 					:state="state"
 					:opened="room.opened"
 					:player-num="playerNum"
@@ -104,7 +103,7 @@
 			v-if="asking == 'lock'"
 			:title="question"
 			:subtitle="target > 0 && nameOf(target) ? $t('（{text}）', {text: nameOf(target)}) : ''"
-			:text="room.hasRecords ? $t('所有玩家都投票後\n可以同步自動讀取票型\n所以請再次確認') : ''"
+			:text="$t('所有玩家都投票後\n可以同步自動讀取票型\n所以請再次確認')"
 			:ok-text="$t('了解')"
 			:cancel-text="$t('更改投票對象')"
 			@ok="lock"
@@ -112,15 +111,6 @@
 		>
 			<b class="deal-lock-warn">{{ $t("投的回合和對象是否正確唷") }}</b>
 		</confirm-dialog>
-		<confirm-dialog
-			v-if="asking == 'read'"
-			:title="$t('還有玩家尚未投票')"
-			:text="$t('（{list} 號）\n確定現在讀取嗎？', {list: waitingList})"
-			:ok-text="$t('再等一下')"
-			:second-text="$t('現在讀取')"
-			@ok="asking = ''"
-			@second="read"
-		></confirm-dialog>
 		<!-- 只是提醒，還是可以先投後面的 -->
 		<confirm-dialog
 			v-if="asking == 'early'"
@@ -154,7 +144,7 @@ import confirmDialog from "@/components/deal/confirmDialog.vue";
 import voteShow from "@/components/deal/voteShow.vue";
 import voteResult from "@/components/deal/voteResult.vue";
 import voteHistory from "@/components/deal/voteHistory.vue";
-import {currentRound, findRound, nextTry, parseRound, roundName, seatLabel} from "@/assets/js/voting.js";
+import {currentRound, findRound, nextTry, parseRound, ringStyle, roundName, seatLabel} from "@/assets/js/voting.js";
 
 const REFRESH_MS = 4000;
 // 沒有人正在投票時慢一點，省流量
@@ -180,7 +170,7 @@ export default {
 			round: "",
 			// null 還沒選、0 棄票
 			target: null,
-			// 跳出哪個視窗：lock 確認投票、read 還有人沒投就要讀取、early 前面還沒投完
+			// 跳出哪個視窗：lock 確認投票、early 前面還沒投完
 			asking: "",
 			// 前面還沒投完時，想去的那一輪
 			wanted: "",
@@ -204,10 +194,6 @@ export default {
 		isFixed: function() {
 			return this.mine !== null;
 		},
-		// 沒有訊號時，還沒投完的結果讀不到
-		canRead: function() {
-			return this.current.closed || !(this.current.unsent || this.state.isOffline);
-		},
 		waitingList: function() {
 			return listText(this.current.waiting);
 		},
@@ -215,18 +201,19 @@ export default {
 			if (this.current.unsent) {
 				return this.state.isOffline ? t("沒有訊號，先存在你的手機\n連上後會自動送出") : t("送出中…");
 			}
-			if (this.current.waiting.length == 0) {
-				return t("大家都投票了");
-			}
 			if (this.state.isOffline) {
 				return t("連不上網路");
 			}
-			return t("還沒投票：{list} 號", {list: this.waitingList});
+			if (this.current.open && !this.isOpened) {
+				return t("主持人開放結果了");
+			}
+			var waiting = this.current.waiting.length > 0 ? t("還沒投票：{list} 號", {list: this.waitingList}) : t("大家都投票了");
+			return this.current.open ? waiting : t("等主持人開放，就可以讀取") + "\n" + waiting;
 		},
 		isTie: function() {
 			return parseRound(this.round).times > 0;
 		},
-		// 展開後就一直開著；還沒投完就讀取的，要等伺服器給了才有
+		// 展開後就一直開著
 		isOpened: function() {
 			return this.current.votes !== undefined && this.room.opened.indexOf(this.round) >= 0;
 		},
@@ -269,11 +256,7 @@ export default {
 			return (this.state.names || [])[i - 1] || "";
 		},
 		seatStyle: function(i) {
-			var angle = ((i - this.number) / this.playerNum) * 2 * Math.PI;
-			return {
-				left: `calc(50% + (50% - var(--seat-size) / 2) * ${(-Math.sin(angle)).toFixed(4)})`,
-				top: `calc(50% + (50% - var(--seat-size) / 2) * ${Math.cos(angle).toFixed(4)})`,
-			};
+			return ringStyle(i, this.number, this.playerNum);
 		},
 		choose: function(round) {
 			this.asking = "";
@@ -284,30 +267,20 @@ export default {
 		tryChoose: function(round) {
 			var day = parseRound(this.round).day;
 			var target = findRound(this.state, round);
-			var isDone = this.current.closed || (this.mine !== null && this.current.waiting.length == 0);
+			var isDone = this.current.closed || this.current.open || (this.mine !== null && this.current.waiting.length == 0);
 			// 沒有選警長，或點了平票但沒有人投，不用提醒
 			var isSkipped = (day == 0 || this.isTie) && this.current.count == 0;
-			if (parseRound(round).day > day && !isDone && !isSkipped && target.mine === null && !target.closed) {
+			if (parseRound(round).day > day && !isDone && !isSkipped && target.mine === null && !target.closed && !target.open) {
 				this.wanted = round;
 				this.asking = "early";
 			} else {
 				this.choose(round);
 			}
 		},
-		// 還有人沒投就先問一下，要看還是可以看
-		tryRead: function() {
-			if (this.current.closed) {
-				this.read();
-			} else {
-				this.asking = "read";
-			}
-		},
 		read: function() {
-			this.asking = "";
 			this.room.opened.push(this.round);
-			if (!this.current.closed) {
-				this.start();
-			}
+			// 結果在圓圈下面，滑過去看
+			this.$nextTick(() => this.$el.querySelector(".deal-result").scrollIntoView({behavior: "smooth"}));
 		},
 		start: function() {
 			this.isPaused = false;
@@ -317,14 +290,14 @@ export default {
 		// 開著的時候持續更新，有人投了就會更新
 		planNext: function() {
 			clearTimeout(this.timer);
-			if (this.isLeft || !this.state || !this.room.hasRecords) {
+			if (this.isLeft || !this.state) {
 				return;
 			}
 			if (Date.now() - this.lastChange > IDLE_MS) {
 				this.isPaused = true;
 				return;
 			}
-			var isVoting = _.some(this.state.rounds, (round) => !round.closed || round.waiting.length > 0);
+			var isVoting = _.some(this.state.rounds, (round) => !round.open || round.waiting.length > 0);
 			this.timer = setTimeout(this.load, isVoting ? REFRESH_MS : SLOW_MS);
 		},
 		setState: function(state) {
@@ -348,7 +321,8 @@ export default {
 				var isFirst = !this.state;
 				this.setState(state);
 				if (isFirst) {
-					this.choose(currentRound(state));
+					var unread = state.rounds.filter((round) => round.open && this.room.opened.indexOf(round.id) < 0);
+					this.choose(currentRound(state, _.map(unread, "id")));
 				} else if (this.mine !== null) {
 					this.target = this.mine;
 				} else if (this.$refs.show) {

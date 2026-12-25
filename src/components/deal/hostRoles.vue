@@ -42,7 +42,7 @@
 				:roles="roles"
 				:deaths="deaths"
 				:tab="tab"
-				:can-vote="Boolean(game.hostKey)"
+				:can-vote="canVote(game)"
 				@vote="$emit('vote')"
 				@choose="chooseTab"
 				@close="isReading = false"
@@ -79,6 +79,7 @@ import {roleCard} from "@/assets/js/const.js";
 import {campOf, countCamps} from "@/assets/js/roles.js";
 import {listCauses, shortCause} from "@/assets/js/hosting.js";
 import {saveHostGame} from "@/assets/js/deal.js";
+import {canVote} from "@/assets/js/room.js";
 
 export default {
 	components: {topBar, deathSheet, hostScript},
@@ -125,6 +126,7 @@ export default {
 	methods: {
 		campOf: campOf,
 		shortCause: shortCause,
+		canVote: canVote,
 		saveDeath: function(death) {
 			this.$emit("death", this.editing, death);
 		},

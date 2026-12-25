@@ -9,6 +9,8 @@
 				<div>{{ $t("本場房號") }}</div>
 				<div class="deal-pin">{{ game.pin }}</div>
 				<div>{{ summary }}</div>
+				<!-- 這場怎麼玩，發牌時就決定了 -->
+				<b>{{ game.mode == "local" ? $t("現場玩家") : $t("線上會議玩家") }}</b>
 			</div>
 			<section v-if="game.hostKey" class="deal-seats">
 				<div class="deal-seats-head">
@@ -42,24 +44,15 @@
 			<div v-else class="deal-small center">{{ $t("這一場沒有登記座位") }}</div>
 			<div class="deal-actions two">
 				<button type="button" class="deal-btn secondary" @click="share">{{ isCopied ? $t("已複製連結") : $t("分享連結") }}</button>
-				<button type="button" class="deal-btn secondary" @click="confirming = 'redeal'">{{ $t("重新發牌") }}</button>
-				<button type="button" class="deal-btn secondary" :class="{wide: !game.hostKey}" @click="confirming = 'roles'">
+				<button type="button" class="deal-btn secondary" @click="$router.push('/again')">{{ $t("重新發牌") }}</button>
+				<button type="button" class="deal-btn secondary" :class="{wide: !canVote(game)}" @click="confirming = 'roles'">
 					{{ $t("主持人看身份") }}
 				</button>
-				<button v-if="game.hostKey" type="button" class="deal-btn secondary" @click="isVoting = true">{{ $t("投票") }}</button>
+				<button v-if="canVote(game)" type="button" class="deal-btn secondary" @click="isVoting = true">{{ $t("投票") }}</button>
 			</div>
 		</div>
 		<page-menu v-if="game" :game-roles="gameRoles"></page-menu>
 
-		<confirm-dialog
-			v-if="confirming == 'redeal'"
-			:title="$t('要重新發牌嗎？')"
-			:text="$t('會產生新的 QR code 和房號，\n所有玩家都要重新掃碼。')"
-			:ok-text="$t('重新發牌')"
-			:cancel-text="$t('取消')"
-			@ok="redeal(createRoom)"
-			@cancel="confirming = ''"
-		></confirm-dialog>
 		<confirm-dialog
 			v-if="confirming == 'roles'"
 			:title="$t('要看全部身份嗎？')"
@@ -82,12 +75,6 @@
 			@ok="release"
 			@cancel="releasing = 0"
 		></confirm-dialog>
-		<deal-failed
-			v-if="confirming == 'failed'"
-			@retry="redeal(createRoom)"
-			@local="redeal(createLocalGame)"
-			@cancel="confirming = ''"
-		></deal-failed>
 		<confirm-dialog
 			v-if="confirming == 'offline'"
 			:title="$t('連不上網路')"
@@ -120,13 +107,12 @@ import * as _ from "lodash-es";
 import qrcode from "qrcode-generator";
 import pageMenu from "@/components/deal/pageMenu.vue";
 import confirmDialog from "@/components/deal/confirmDialog.vue";
-import dealFailed from "@/components/deal/dealFailed.vue";
 import hostRoles from "@/components/deal/hostRoles.vue";
 import hostVote from "@/components/deal/hostVote.vue";
 import {t} from "@/assets/js/i18n.js";
 import {seatLabel} from "@/assets/js/voting.js";
 import {countCamps} from "@/assets/js/roles.js";
-import {createRoom, createLocalGame, getSeats, releaseSeat, getAllRoles, hostVotes} from "@/assets/js/room.js";
+import {canVote, getSeats, releaseSeat, getAllRoles, hostVotes} from "@/assets/js/room.js";
 import {getHostGame, saveHostGame} from "@/assets/js/deal.js";
 
 const REFRESH_MS = 5000;
@@ -134,7 +120,7 @@ const REFRESH_MS = 5000;
 const IDLE_MS = 10 * 60 * 1000;
 
 export default {
-	components: {pageMenu, confirmDialog, dealFailed, hostRoles, hostVote},
+	components: {pageMenu, confirmDialog, hostRoles, hostVote},
 	data: function() {
 		var game = getHostGame();
 		return {
@@ -188,8 +174,7 @@ export default {
 	},
 	methods: {
 		seatLabel: seatLabel,
-		createRoom: createRoom,
-		createLocalGame: createLocalGame,
+		canVote: canVote,
 		emptySeats: function(game) {
 			return game ? _.times(_.sum(_.values(game.board.countOfRole)), () => 0) : [];
 		},
@@ -282,32 +267,6 @@ export default {
 				})
 			);
 		},
-		redeal: async function(create) {
-			var board = this.game.board;
-			var game;
-			this.confirming = "";
-			if (this.isDealing) {
-				return;
-			}
-			this.isDealing = true;
-			try {
-				game = await create(board.countOfRole, this.game.pin);
-			} catch (e) {
-				this.confirming = "failed";
-				return;
-			} finally {
-				this.isDealing = false;
-			}
-			game.board = board;
-			this.game = game;
-			saveHostGame(game);
-			this.seats = this.emptySeats(game);
-			this.names = [];
-			this.seatError = "";
-			this.refresh();
-			this.isCopied = false;
-			this.drawQrcode();
-		},
 		showRoles: async function() {
 			this.confirming = "";
 			try {
@@ -327,7 +286,7 @@ export default {
 			}
 			this.game.deaths = deaths;
 			saveHostGame(this.game);
-			if (this.game.hostKey) {
+			if (canVote(this.game)) {
 				// 投票不用等出局的人；沒送到的話，打開投票頁時會再送一次
 				hostVotes(this.game, "ballots").catch(() => {});
 			}

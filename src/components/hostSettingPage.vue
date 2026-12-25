@@ -49,7 +49,7 @@
 				@click="chosenIndex = index"
 			>
 				<span class="deal-preset-text">
-					<b>{{ $t(setting.title) }}</b>
+					<b>{{ $t(setting.title) }}<em v-if="isLast(setting)">{{ $t("上次選的") }}</em></b>
 					<span><i class="deal-dot wolves">{{ $t("狼#一個字") }}</i>{{ listRoles(setting.countOfRole, "wolves") }}</span>
 					<span v-if="listRoles(setting.countOfRole, 'priesthood')">
 						<i class="deal-dot priesthood">{{ $t("神#一個字") }}</i>{{ listRoles(setting.countOfRole, "priesthood") }}
@@ -63,14 +63,20 @@
 			<button type="button" class="deal-btn secondary" @click="isPicking = true">{{ $t("自己挑角色") }}</button>
 
 			<div class="deal-actions">
-				<button type="button" class="deal-btn" :disabled="isDealing" @click="submit(createRoom)">
+				<div v-if="isAgain" class="deal-small center">{{ $t("發牌後會換新房號，所有玩家要重新掃碼") }}</div>
+				<button type="button" class="deal-btn" :disabled="isDealing" @click="isAsking = true">
 					{{ isDealing ? $t("發牌中…") : $t("發牌") }}
+				</button>
+				<button v-if="isAgain" type="button" class="deal-link" @click="goBack">
+					{{ $t("不重發，回到房號 {pin}", {pin: last.pin}) }}
 				</button>
 			</div>
 		</div>
 		<page-menu :game-roles="gameRoles"></page-menu>
+		<mode-ask v-if="isAsking" :last="isAgain ? last.mode || 'online' : ''" @choose="chooseMode" @cancel="isAsking = false"></mode-ask>
 		<deal-failed
 			v-if="isFailed"
+			:is-online="mode == 'online'"
 			@retry="submit(createRoom)"
 			@local="submit(createLocalGame)"
 			@cancel="isFailed = false"
@@ -90,20 +96,34 @@ import * as _ from "lodash-es";
 import pageMenu from "@/components/deal/pageMenu.vue";
 import rolePicker from "@/components/deal/rolePicker.vue";
 import dealFailed from "@/components/deal/dealFailed.vue";
+import modeAsk from "@/components/deal/modeAsk.vue";
 import {recommendedSetting} from "@/assets/js/const.js";
 import {countCamps, listRoles} from "@/assets/js/roles.js";
 import {createRoom, createLocalGame} from "@/assets/js/room.js";
 import {getHostGame, saveHostGame} from "@/assets/js/deal.js";
 
+const isSameRoles = (a, b) => _.isEqual(_.pickBy(a, (num) => num > 0), _.pickBy(b, (num) => num > 0));
+
 export default {
-	components: {pageMenu, rolePicker, dealFailed},
+	components: {pageMenu, rolePicker, dealFailed, modeAsk},
+	props: {
+		// 從 QR code 頁按了重新發牌
+		isAgain: {type: Boolean, default: false},
+	},
 	data: function() {
+		var last = this.isAgain ? getHostGame() : null;
+		var setup = last ? this.restore(last.board) : {playerNum: 12, custom: null, chosenIndex: 0};
 		return {
-			playerNum: 12,
+			// 上一場，不是重新發牌就是 null
+			last: last,
+			playerNum: setup.playerNum,
 			// 自己挑的組合；沒有就是 null
-			custom: null,
+			custom: setup.custom,
 			// 選了 choices 的第幾個，自己挑的排在最後
-			chosenIndex: 0,
+			chosenIndex: setup.chosenIndex,
+			// 發牌前問是現場還是線上
+			isAsking: false,
+			mode: "",
 			isPicking: false,
 			isDealing: false,
 			isFailed: false,
@@ -120,7 +140,42 @@ export default {
 			return _.keys(_.pickBy(this.chosen.countOfRole, (num) => num > 0));
 		},
 	},
+	created: function() {
+		if (this.isAgain && !this.last) {
+			this.$router.replace("/");
+		}
+	},
+	mounted: function() {
+		// 上次選的可能在比較下面
+		if (this.last) {
+			this.$el.querySelector(".deal-preset[aria-pressed=true]").scrollIntoView({block: "center"});
+		}
+	},
 	methods: {
+		// 帶入上次選的人數和角色
+		restore: function(board) {
+			var playerNum = _.sum(_.values(board.countOfRole));
+			var presets = recommendedSetting[playerNum];
+			var index = this.findPreset(playerNum, board.countOfRole);
+			return index < 0
+				? {playerNum: playerNum, custom: board, chosenIndex: presets.length}
+				: {playerNum: playerNum, custom: null, chosenIndex: index};
+		},
+		// 是推薦組合的第幾個，都不是就是 -1
+		findPreset: function(playerNum, countOfRole) {
+			return _.findIndex(recommendedSetting[playerNum], (setting) => isSameRoles(setting.countOfRole, countOfRole));
+		},
+		isLast: function(setting) {
+			return this.last != null && isSameRoles(setting.countOfRole, this.last.board.countOfRole);
+		},
+		goBack: function() {
+			this.$router.replace("/host");
+		},
+		chooseMode: function(mode) {
+			this.isAsking = false;
+			this.mode = mode;
+			this.submit(this.createRoom);
+		},
 		listRoles: listRoles,
 		createRoom: createRoom,
 		createLocalGame: createLocalGame,
@@ -147,9 +202,7 @@ export default {
 			return {title: setting.title, countOfRole: countOfRole};
 		},
 		useCustom: function(countOfRole) {
-			var index = _.findIndex(recommendedSetting[this.playerNum], (setting) =>
-				_.isEqual(_.pickBy(setting.countOfRole, (num) => num > 0), countOfRole)
-			);
+			var index = this.findPreset(this.playerNum, countOfRole);
 			if (index < 0) {
 				this.custom = {title: "自己挑的角色", countOfRole: countOfRole};
 				index = this.choices.length - 1;
@@ -162,7 +215,7 @@ export default {
 			this.isFailed = false;
 			this.isDealing = true;
 			try {
-				game = await create(board.countOfRole, _.get(getHostGame(), "pin", ""));
+				game = await create(board.countOfRole, _.get(getHostGame(), "pin", ""), this.mode);
 			} catch (e) {
 				this.isFailed = true;
 				return;
@@ -171,7 +224,8 @@ export default {
 			}
 			game.board = board;
 			saveHostGame(game);
-			this.$router.push("/host");
+			// 重新發牌的這一頁不留在瀏覽紀錄，上一頁才不會回到這裡
+			this.$router[this.isAgain ? "replace" : "push"]("/host");
 			window.scrollTo(0, 0);
 		},
 	},

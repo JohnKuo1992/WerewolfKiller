@@ -47,18 +47,29 @@
 					<button type="button" class="deal-link" @click="isPicking = true">{{ state.sheriff ? $t("更換") : $t("選擇") }}</button>
 				</div>
 
-				<!-- 有人投票就直接出現，不用公布 -->
+				<!-- 有人投票，主持人就看得到；玩家要等開放 -->
 				<vote-result
 					v-if="current.count > 0"
 					:title="current.closed ? $t('投票結果') : $t('目前結果')"
 					:round="current"
 					:sheriff="current.closed ? current.sheriff : state.sheriff"
 				></vote-result>
-				<div v-if="winner > 0 && (day > 0 || !state.sheriff)" class="deal-actions">
-					<button v-if="day == 0" type="button" class="deal-btn dark strong" @click="setSheriff(winner)">
+				<div v-if="current.count > 0" class="deal-actions">
+					<template v-if="!current.open">
+						<div class="deal-small center">
+							{{ waiting.length == 0 ? $t("大家都投票了，玩家現在還看不到結果") : $t("玩家現在還看不到結果") }}
+						</div>
+						<button type="button" class="deal-btn" @click="tryOpen">{{ $t("開放投票結果") }}</button>
+					</template>
+					<b v-else class="deal-opened" role="status">
+						<svg aria-hidden="true" width="14" height="12" viewBox="0 0 14 12">
+							<path d="M1 6l4 4l8-9" fill="none" stroke="currentColor" stroke-width="2.6" /></svg
+						>{{ $t("已經開放給玩家看") }}
+					</b>
+					<button v-if="winner > 0 && day == 0 && !state.sheriff" type="button" class="deal-btn dark strong" @click="setSheriff(winner)">
 						{{ $t("{n} 號當警長", {n: winner}) }}
 					</button>
-					<button v-else type="button" class="deal-btn dark strong" :disabled="isRecorded" @click="recordOut">
+					<button v-if="winner > 0 && day > 0" type="button" class="deal-btn dark strong" :disabled="isRecorded" @click="recordOut">
 						{{ isRecorded ? $t("已記錄 {n} 號出局", {n: winner}) : $t("記錄 {n} 號出局", {n: winner}) }}
 					</button>
 				</div>
@@ -78,6 +89,16 @@
 			@ok="unlock"
 			@cancel="unlocking = 0"
 		></confirm-dialog>
+		<!-- 只提醒一次，不會擋 -->
+		<confirm-dialog
+			v-if="isAsking"
+			:title="$t('還有玩家尚未投票')"
+			:text="$t('（{list} 號）\n確定現在開放嗎？', {list: listText(waiting)})"
+			:ok-text="$t('再等一下')"
+			:second-text="$t('現在開放')"
+			@ok="isAsking = false"
+			@second="open"
+		></confirm-dialog>
 		<sheriff-picker
 			v-if="isPicking"
 			:player-num="playerNum"
@@ -91,7 +112,7 @@
 
 <script>
 import * as _ from "lodash-es";
-import {t} from "@/assets/js/i18n.js";
+import {listText, t} from "@/assets/js/i18n.js";
 import overlay from "@/assets/js/overlay.js";
 import topBar from "@/components/deal/topBar.vue";
 import roundTabs from "@/components/deal/roundTabs.vue";
@@ -121,6 +142,8 @@ export default {
 			error: "",
 			unlocking: 0,
 			isPicking: false,
+			// 還有人沒投就要開放，先問一下
+			isAsking: false,
 			isBusy: false,
 			isPaused: false,
 		};
@@ -153,9 +176,9 @@ export default {
 		doneRounds: function() {
 			return this.state.rounds.filter((round) => round.closed).map((round) => round.id);
 		},
-		// 大家都投完後，票數最高的人；平票就是 0
+		// 開放結果後，票數最高的人；平票就是 0
 		winner: function() {
-			var top = this.current.closed ? topOf(this.current) : [];
+			var top = this.current.open ? topOf(this.current) : [];
 			return top.length == 1 ? top[0] : 0;
 		},
 		isRecorded: function() {
@@ -173,6 +196,7 @@ export default {
 	},
 	methods: {
 		seatLabel: seatLabel,
+		listText: listText,
 		choose: function(round) {
 			this.isChosen = true;
 			this.round = round;
@@ -250,6 +274,17 @@ export default {
 			var number = this.unlocking;
 			this.unlocking = 0;
 			this.act("unlock", {number: number});
+		},
+		tryOpen: function() {
+			if (this.waiting.length > 0) {
+				this.isAsking = true;
+			} else {
+				this.open();
+			}
+		},
+		open: function() {
+			this.isAsking = false;
+			this.act("open");
 		},
 		setSheriff: function(number) {
 			this.act("sheriff", {number: number});

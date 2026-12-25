@@ -75,13 +75,20 @@ function roleByCode(code) {
 
 // ---- 主持人 ----
 
-export async function createRoom(countOfRole, lastPin) {
+// mode 是玩法：local 現場玩家、online 線上會議玩家（可以連線投票）
+export async function createRoom(countOfRole, lastPin, mode) {
 	const cards = _.flatMap(countOfRole, (count, id) => _.times(count, () => roleCard[id].urlShorthand));
-	return call("new", {cards: cards, lastPin: lastPin});
+	const game = await call("new", {cards: cards, lastPin: lastPin, mode: mode});
+	return Object.assign(game, {mode: mode});
 }
 
 export function createLocalGame(countOfRole, lastPin) {
-	return dealGame(countOfRole, lastPin);
+	return Object.assign(dealGame(countOfRole, lastPin), {mode: "local"});
+}
+
+// 這一場能不能連線投票；以前發的牌沒有記玩法，有登記座位的都能投
+export function canVote(game) {
+	return Boolean(game.hostKey) && game.mode != "local";
 }
 
 // seats 每個座位的狀況：0 空位、1 已入座、2 已看牌；names 每個座位的暱稱，沒填是空字串
@@ -101,7 +108,7 @@ export async function getAllRoles(game) {
 	return {roles: data.roles.map(roleByCode), names: data.names};
 }
 
-// 投票：action 是 ballots 看目前的票、unlock 解鎖、sheriff 設警長。
+// 投票：action 是 ballots 看目前的票、unlock 解鎖、sheriff 設警長、open 開放給玩家看結果。
 // 每次都帶上誰出局、在第幾天，伺服器才知道不用等他們投
 export function hostVotes(game, action, data) {
 	return call(game.code + "/" + action, Object.assign({hostKey: game.hostKey, out: _.mapValues(game.deaths, "day")}, data));
@@ -157,7 +164,7 @@ export function saveMemo(code, text) {
 	memos.set(code, {text: text});
 }
 
-// 坐好的座位：{pin, number, gameRoles, role}。切出去再回來不用重新輸入房號；看過的牌沒有網路也能再看
+// 坐好的座位：{pin, number, gameRoles, role, mode}。切出去再回來不用重新輸入房號；看過的牌沒有網路也能再看
 const mySeats = createStore("wkap.seats");
 
 export function getSeat(code) {
@@ -222,7 +229,7 @@ function withPending(code, state, number, isOffline) {
 	const rounds = state.rounds.filter((round) => !_.has(votes, round.id));
 	_.each(votes, (target, id) => {
 		const others = _.without(_.range(1, parseInt(code.slice(-1), 16) + 1), ...(state.empty || []));
-		const round = Object.assign({id: id, closed: false, count: 1, dead: [], waiting: others}, _.find(state.rounds, {id: id}));
+		const round = Object.assign({id: id, closed: false, open: false, count: 1, dead: [], waiting: others}, _.find(state.rounds, {id: id}));
 		rounds.push(Object.assign(round, {mine: target, unsent: true, waiting: _.without(round.waiting, number)}));
 	});
 	return Object.assign({}, state, {rounds: rounds, isOffline: isOffline});
@@ -237,8 +244,8 @@ function serverRoom(code) {
 		call(code + "/" + action, Object.assign({pin: pin, number: number, token: getToken()}, more));
 	const opened = [];
 	return {
-		// 有連線才有暱稱；也讀得到誰投給誰
-		hasRecords: true,
+		// 有登記座位，才有暱稱，座位也可能被釋放
+		hasSeats: true,
 		// 按過「讀取投票結果」的那幾輪
 		opened: opened,
 		votes: async (pin, number) => {
@@ -246,8 +253,7 @@ function serverRoom(code) {
 				if (!(await flushVotes())) {
 					throw new Error("offline");
 				}
-				// read 是還沒投完也要先看的那幾輪
-				const state = await send("votes", pin, number, {read: opened});
+				const state = await send("votes", pin, number);
 				lastStates.set(code, {state: state});
 				return withPending(code, state, number, false);
 			} catch (e) {
@@ -268,23 +274,22 @@ function serverRoom(code) {
 		enter: (pin) => send("enter", pin),
 		claim: async (pin, number, name) => {
 			const data = await send("claim", pin, number, {name: name});
-			return {viewed: data.viewed, roles: data.roles.map(roleByCode)};
+			return {viewed: data.viewed, roles: data.roles.map(roleByCode), mode: data.mode};
 		},
 		card: async (pin, number) => roleByCode((await send("card", pin, number)).role),
 	};
 }
 
-// 沒有連線的發牌，投票只記在自己的手機，用來亮號碼
-const localBallots = createStore("wkap.votes");
+// ---- 現場記票 ----
+// 只存在自己的手機。每一輪是 {votes: [每位玩家投給幾號，null 沒記到、0 棄票], isDone: 按過看結果}
+const records = createStore("wkap.records");
 
-function saveLocalVote(code, round, target) {
-	localBallots.set(code, {votes: Object.assign({}, _.get(localBallots.get(code), "votes"), {[round]: target})});
+export function getRecords(code) {
+	return _.get(records.get(code), "rounds", {});
 }
 
-function localVotes(code) {
-	const votes = _.get(localBallots.get(code), "votes", {});
-	const rounds = _.map(votes, (target, id) => ({id: id, closed: false, count: 1, waiting: [], mine: target}));
-	return {rounds: rounds, sheriff: 0, names: []};
+export function saveRecords(code, rounds) {
+	records.set(code, {rounds: rounds});
 }
 
 function localRoom(code) {
@@ -296,19 +301,13 @@ function localRoom(code) {
 		return roles;
 	};
 	return {
-		hasRecords: false,
-		opened: [],
-		votes: async () => localVotes(code),
-		vote: async (pin, number, round, target) => {
-			saveLocalVote(code, round, target);
-			return localVotes(code);
-		},
+		hasSeats: false,
 		playerNum: countPlayers(code),
 		enter: async (pin) => {
 			open(pin);
-			return {taken: [], mine: getViewed(code), viewed: getViewed(code) > 0};
+			return {taken: [], mine: getViewed(code), viewed: getViewed(code) > 0, mode: "local"};
 		},
-		claim: async (pin, number) => ({viewed: getViewed(code) == number, roles: _.uniq(open(pin))}),
+		claim: async (pin, number) => ({viewed: getViewed(code) == number, roles: _.uniq(open(pin)), mode: "local"}),
 		card: async (pin, number) => open(pin)[number - 1],
 	};
 }

@@ -47,7 +47,7 @@
 			</div>
 			<div ref="actions" class="deal-actions join">
 				<!-- 看過牌就固定了。不用 maxlength，否則注音打到一半會被截斷 -->
-				<label v-if="room.hasRecords && viewed == 0" class="deal-name-input" :class="{filled: name != ''}">
+				<label v-if="room.hasSeats && viewed == 0" class="deal-name-input" :class="{filled: name != ''}">
 					<span>{{ $t("你的暱稱") }}</span>
 					<input
 						v-model="name"
@@ -104,10 +104,12 @@
 				>
 					{{ $t("按住看牌") }}
 				</button>
-				<!-- 看過牌就不能換號碼，同一個位置改放投票和筆記區，按住的按鈕才不會移動 -->
+				<!-- 看過牌就不能換號碼，同一個位置改放記票或投票，按住的按鈕才不會移動 -->
 				<div class="deal-pair">
 					<button v-if="viewed == 0" type="button" class="deal-btn secondary" @click="step = 'join'">{{ $t("選錯號碼，返回") }}</button>
-					<button v-if="viewed > 0" type="button" class="deal-btn secondary" @click="openVote">{{ $t("投票・筆記區") }}</button>
+					<button v-if="viewed > 0" type="button" class="deal-btn dark strong" @click="openVote">{{
+						mode == "local" ? $t("記票・筆記區（自行選用）") : $t("連線投票")
+					}}</button>
 				</div>
 			</div>
 		</div>
@@ -115,7 +117,8 @@
 		<page-menu v-if="step == 'join'"></page-menu>
 		<role-intro v-if="isShowIntro" :game-roles="gameRoles" start-with-all @close="isShowIntro = false"></role-intro>
 
-		<player-vote
+		<component
+			:is="mode == 'local' ? 'local-vote' : 'player-vote'"
 			v-if="isVoting"
 			:code="code"
 			:room="room"
@@ -123,7 +126,7 @@
 			:number="number"
 			@fail="failVote"
 			@close="closeVote"
-		></player-vote>
+		></component>
 
 		<!-- 掃完碼先問房號，對了才選號碼 -->
 		<pin-pad
@@ -179,6 +182,7 @@ import pageMenu from "@/components/deal/pageMenu.vue";
 import roleIntro from "@/components/deal/roleIntro.vue";
 import confirmDialog from "@/components/deal/confirmDialog.vue";
 import playerVote from "@/components/deal/playerVote.vue";
+import localVote from "@/components/deal/localVote.vue";
 import pinPad from "@/components/deal/pinPad.vue";
 import {roleCard} from "@/assets/js/const.js";
 import {t} from "@/assets/js/i18n.js";
@@ -187,7 +191,7 @@ import {campOf, firstLine} from "@/assets/js/roles.js";
 import {joinRoom, getName, saveName, getViewed, saveViewed, getSeat, saveSeat, forgetSeat, MAX_NAME} from "@/assets/js/room.js";
 
 export default {
-	components: {centerText, pageMenu, roleIntro, confirmDialog, pinPad, playerVote},
+	components: {centerText, pageMenu, roleIntro, confirmDialog, pinPad, playerVote, localVote},
 	data: function() {
 		var code = this.$route.params.code;
 		var viewed = getViewed(code);
@@ -197,7 +201,9 @@ export default {
 			isShowIntro: false,
 			code: code,
 			room: joinRoom(code),
-			// 打開投票和筆記區
+			// 主持人發牌時選的玩法：local 現場玩家、online 線上會議玩家
+			mode: (seat && seat.mode) || (joinRoom(code).hasSeats ? "online" : "local"),
+			// 打開記票或投票
 			isVoting: false,
 			playerNum: joinRoom(code).playerNum,
 			// 別人已經坐的號碼
@@ -330,7 +336,7 @@ export default {
 		// 不等網路，馬上就能繼續；連得上的話，順便看座位有沒有被釋放
 		comeBack: async function() {
 			this.problem = "";
-			if (!this.room.hasRecords) {
+			if (!this.room.hasSeats) {
 				return;
 			}
 			try {
@@ -504,6 +510,7 @@ export default {
 				this.number = number;
 				this.viewed = data.viewed ? number : 0;
 				this.gameRoles = data.roles;
+				this.mode = data.mode;
 				this.role = null;
 				var seat = getSeat(this.code);
 				this.keepSeat(seat && seat.number == number ? seat.role : "");
@@ -527,7 +534,7 @@ export default {
 		},
 		// role 是看過的牌，還沒看是空字串
 		keepSeat: function(role) {
-			saveSeat(this.code, {pin: this.pin, number: this.number, gameRoles: this.gameRoles, role: role});
+			saveSeat(this.code, {pin: this.pin, number: this.number, gameRoles: this.gameRoles, role: role, mode: this.mode});
 		},
 		hold: function(event) {
 			if (event.button > 0 || this.isHolding) {
