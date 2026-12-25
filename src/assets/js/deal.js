@@ -3,9 +3,9 @@ import {roleCard} from "@/assets/js/const.js";
 
 /*
  * 一場遊戲的牌，全部放在連結裡，不需要伺服器。
- * 連結 = 亂數 6 bytes + 每位玩家的角色（用 PIN 碼打亂）+ 檢查碼 4 bytes
- * PIN 碼不在連結裡；PIN 碼不對時檢查碼會對不上，就能擋下「開到上一場的頁面」。
- * 這是防止不小心看錯，不是防駭客：4 位數的 PIN 碼仍然可以用程式硬猜。
+ * 連結 = 亂數 6 bytes + 每位玩家的角色（用房號打亂）+ 檢查碼 4 bytes
+ * 房號不在連結裡；房號不對時檢查碼會對不上，就能擋下「開到上一場的頁面」。
+ * 這是防止不小心看錯，不是防駭客：4 位數的房號仍然可以用程式硬猜。
  */
 
 // 只能往後加，不能改順序，否則舊連結會解出錯的角色
@@ -77,7 +77,7 @@ function shuffle(list) {
 	return list;
 }
 
-// 發一場新的牌。lastPin 是上一場的 PIN 碼，確保兩場不會剛好一樣
+// 發一場新的牌。lastPin 是上一場的房號，確保兩場不會剛好一樣
 export function dealGame(countOfRole, lastPin) {
 	var cards = [];
 	_.forEach(countOfRole, (count, roleID) => {
@@ -103,7 +103,7 @@ export function countPlayers(code) {
 	return bytes ? bytes.length - SALT_SIZE - CHECK_SIZE : 0;
 }
 
-// 用 PIN 碼打開，回傳每位玩家的角色 id；PIN 碼不符時回傳 null
+// 用房號打開，回傳每位玩家的角色 id；房號不符時回傳 null
 export function openGame(code, pin) {
 	var bytes = fromCode(code);
 	if (!bytes) {

@@ -39,7 +39,7 @@
 					</button>
 				</div>
 				<div class="deal-vote-me" aria-hidden="true">{{ $t("你") }}</div>
-				<template v-if="mine === null">
+				<template v-if="!isFixed">
 					<button
 						type="button"
 						class="deal-abstain"
@@ -54,7 +54,7 @@
 					</div>
 				</template>
 				<!-- 鎖定後就能等結果；出局的人不投，大家都鎖定後也看得到 -->
-				<template v-if="room.hasRecords && (mine !== null || current.closed)">
+				<template v-if="room.hasRecords && (isFixed || current.closed)">
 					<vote-result
 						v-if="isOpened"
 						:title="isTie ? $t('{name} 結果', {name: name}) : $t('{name}結果', {name: name})"
@@ -63,14 +63,19 @@
 						:number="number"
 					></vote-result>
 					<div v-else class="deal-open-result">
-						<button type="button" class="deal-btn" :disabled="!current.closed" @click="room.opened.push(round)">
-							{{ $t("展開投票結果") }}
+						<button
+							type="button"
+							class="deal-btn"
+							:disabled="!current.closed || canChange"
+							@click="room.opened.push(round)"
+						>
+							{{ $t("讀取投票結果") }}
 							<svg aria-hidden="true" width="18" height="12" viewBox="0 0 18 12">
 								<path d="M2 2l7 7l7 -7" fill="none" stroke="currentColor" stroke-width="2.6" />
 							</svg>
 						</button>
 						<div role="status">
-							{{ status }}
+							<span>{{ current.closed && canChange ? $t("亮出號碼後就能看結果") : status }}</span>
 							<button v-if="isPaused" type="button" class="deal-link" @click="start">{{ $t("繼續更新") }}</button>
 						</div>
 					</div>
@@ -89,11 +94,14 @@
 							<path d="M2 10l7 -7l7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
 						</svg>
 					</button>
-					<div v-if="mine !== null" class="deal-pair">
-						<button type="button" class="deal-btn dark strong" @click="isShowing = true">
-							{{ shown.indexOf(round) >= 0 ? $t("再亮一次號碼") : $t("亮出號碼") }}
+					<div v-if="isFixed" class="deal-pair">
+						<button v-if="canChange" type="button" class="deal-btn dark strong" @click="change">
+							{{ $t("更改投票對象") }}
 						</button>
-						<button v-if="next" type="button" class="deal-btn" :class="{'dark strong': !isOpened}" @click="choose(next)">
+						<button type="button" class="deal-btn" :class="{'dark strong': !canChange}" @click="show">
+							{{ canChange ? $t("亮出號碼") : $t("再亮一次號碼") }}
+						</button>
+						<button v-if="next && !canChange" type="button" class="deal-btn" :class="{'dark strong': !isOpened}" @click="choose(next)">
 							{{ $t("平票，再投一次") }}
 						</button>
 					</div>
@@ -104,19 +112,20 @@
 		</div>
 
 		<memo-sheet v-if="state && isMemoOpen" ref="memo" :code="code" @close="isMemoOpen = false">
-			<button v-if="mine === null" type="button" class="deal-btn" :disabled="target === null" @click="lockFromMemo">{{ $t("鎖定") }}</button>
+			<button v-if="!isFixed" type="button" class="deal-btn" :disabled="target === null" @click="lockFromMemo">{{ $t("鎖定") }}</button>
 		</memo-sheet>
 
 		<confirm-dialog
 			v-if="asking == 'lock'"
 			:title="question"
 			:subtitle="target > 0 && nameOf(target) ? $t('（{text}）', {text: nameOf(target)}) : ''"
-			:ok-text="$t('鎖定')"
-			:cancel-text="$t('再想一下')"
+			:text="room.hasRecords ? $t('你在此的投票會同步讓所有玩家\n可以觀看筆記') : ''"
+			:ok-text="$t('了解')"
+			:cancel-text="$t('更改投票對象')"
 			@ok="lock"
 			@cancel="asking = ''"
 		>
-			<b class="deal-lock-warn">{{ $t("鎖定後就不能改了") }}</b>
+			<b class="deal-lock-warn">{{ $t("請務必選擇與實際投票相同") }}</b>
 		</confirm-dialog>
 		<!-- 只是提醒，還是可以先投後面的 -->
 		<confirm-dialog
@@ -140,7 +149,9 @@
 			:player-num="playerNum"
 			:empty="state.empty || []"
 			:has-records="room.hasRecords"
-			@shown="shown.push(round)"
+			:can-change="canChange"
+			@shown="markShown"
+			@change="change"
 			@close="isWaiting = false"
 		></vote-locked>
 		<vote-show
@@ -148,7 +159,7 @@
 			ref="show"
 			:number="number"
 			:target="target"
-			@done="putAway"
+			@done="$refs.show.close()"
 			@close="isShowing = false"
 		></vote-show>
 	</div>
@@ -166,7 +177,8 @@ import voteLocked from "@/components/deal/voteLocked.vue";
 import voteShow from "@/components/deal/voteShow.vue";
 import voteResult from "@/components/deal/voteResult.vue";
 import voteHistory from "@/components/deal/voteHistory.vue";
-import {currentRound, findRound, nextTry, parseRound, roundName, seatLabel} from "@/assets/js/voting.js";
+import {getShown, saveShown} from "@/assets/js/room.js";
+import {currentRound, findRound, isShown, nextTry, parseRound, roundName, seatLabel} from "@/assets/js/voting.js";
 
 const REFRESH_MS = 4000;
 // 沒有人正在投票時慢一點，省流量
@@ -199,8 +211,10 @@ export default {
 			isWaiting: false,
 			// 從投票頁再亮一次號碼
 			isShowing: false,
-			// 亮過號碼的那幾輪
-			shown: [],
+			// 亮過號碼的那幾輪，亮過就不能再改
+			shown: getShown(this.code),
+			// 鎖定後又回來重選；還沒重新鎖定前，原本的票照算
+			isChanging: false,
 			isPaused: false,
 			isMemoOpen: false,
 		};
@@ -217,7 +231,13 @@ export default {
 			return this.current.mine;
 		},
 		isFixed: function() {
-			return this.mine !== null;
+			return this.mine !== null && !this.isChanging;
+		},
+		// 還沒亮出號碼，也還沒看到這一輪的結果
+		canChange: function() {
+			return (
+				this.mine !== null && this.shown.indexOf(this.round) < 0 && !isShown(this.state, this.room.opened, this.round)
+			);
 		},
 		status: function() {
 			if (this.current.unsent) {
@@ -284,6 +304,7 @@ export default {
 		choose: function(round) {
 			this.asking = "";
 			this.round = round;
+			this.isChanging = false;
 			this.target = this.mine;
 		},
 		// 這一天還沒投完就點後面的日子，先問一下
@@ -305,9 +326,17 @@ export default {
 			this.$refs.memo.close();
 			this.asking = "lock";
 		},
-		putAway: function() {
-			this.shown.push(this.round);
-			this.$refs.show.close();
+		// 按下去的這一刻就定下來，不用等收起來
+		show: function() {
+			this.markShown();
+			this.isShowing = true;
+		},
+		markShown: function() {
+			this.shown = _.union(this.shown, [this.round]);
+			saveShown(this.code, this.shown);
+		},
+		change: function() {
+			this.isChanging = true;
 		},
 		start: function() {
 			this.isPaused = false;
@@ -349,11 +378,13 @@ export default {
 				this.setState(state);
 				if (isFirst) {
 					this.choose(currentRound(state));
-					// 還沒全部鎖定就離開再回來，直接回到等主持人的畫面
-					this.isWaiting = this.mine !== null && !this.current.closed;
+					// 還沒亮號碼就離開再回來，直接回到等主持人的畫面
+					this.isWaiting = this.canChange && !this.current.closed;
 				} else if (this.mine !== null) {
-					// 自己的票以鎖定的為準
-					this.target = this.mine;
+					// 自己的票以鎖定的為準，正在重選就不動
+					if (!this.isChanging) {
+						this.target = this.mine;
+					}
 				} else {
 					// 主持人幫忙解鎖了，回到投票頁重選
 					var top = this.$refs.waiting || this.$refs.show;
@@ -375,7 +406,11 @@ export default {
 		lock: async function() {
 			this.asking = "";
 			this.order++;
+			// 主持人解鎖後重新投，要再亮一次
+			this.shown = _.without(this.shown, this.round);
+			saveShown(this.code, this.shown);
 			this.setState(await this.room.vote(this.pin, this.number, this.round, this.target));
+			this.isChanging = false;
 			this.isWaiting = true;
 			this.start();
 		},

@@ -117,7 +117,7 @@ export function listColumns(state) {
 	return _.map(sortRounds(_.union(days, ids).map((id) => ({id: id}))), "id");
 }
 
-// 投票歷程要不要寫出這一輪：玩家展開過結果，或後面的已經投完，免得先被看到
+// 投票歷程要不要寫出這一輪：玩家讀取過結果，或後面的已經投完，免得先被看到
 export function isShown(state, opened, id) {
 	const order = (round) => parseRound(round).day * 100 + parseRound(round).times;
 	const isLater = (round) => round.closed && order(round.id) > order(id);

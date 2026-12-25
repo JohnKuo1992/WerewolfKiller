@@ -5,20 +5,23 @@
 			<div>{{ $t("連結可能不完整，請重新掃描主持人的 QR code。") }}</div>
 		</div>
 
-		<!-- 輸入 PIN 碼、選號碼 -->
+		<!-- 輸入房號、選號碼 -->
 		<form v-else-if="step == 'join'" class="deal-content" @submit.prevent="submit">
-			<h1 class="deal-title">{{ $t("PIN 碼") }}</h1>
-			<button type="button" class="deal-pin-input" :aria-label="$t('PIN 碼 {pin}，點一下可以修改', {pin: pin})" @click="openPad('')">
+			<h1 class="deal-title">{{ $t("房號") }}</h1>
+			<button type="button" class="deal-pin-input" :aria-label="$t('房號 {pin}，點一下可以修改', {pin: pin})" @click="openPad('')">
 				<span v-for="i in 4" :key="i">{{ pin[i - 1] }}</span>
 			</button>
 			<div class="deal-note">{{ $t("輸入錯了？點上面的數字可以修改") }}</div>
 			<h2 class="deal-title center seat">{{ $t("你坐幾號？") }}</h2>
 			<div v-if="viewed > 0" class="deal-small center">{{ $t("你已經看過 {n} 號的牌，這一場不能再換號碼。", {n: viewed}) }}</div>
 			<div v-else class="deal-small center">{{ $t("（請務必與左右玩家核對，再次確認清楚自己的號碼）") }}</div>
-			<div class="deal-table">
-				<div class="deal-table-center" aria-hidden="true">
-					<b>{{ number || $t("？") }}</b
-					>{{ $t("號玩家") }}
+			<div ref="table" class="deal-table seats" :class="{hint: isHinting}">
+				<div class="deal-table-center" role="status">
+					<strong v-if="isHinting">{{ $t("請先選\n你的座位號碼") }}</strong>
+					<template v-else
+						><b>{{ number || $t("？") }}</b
+						>{{ $t("號玩家") }}</template
+					>
 				</div>
 				<button
 					v-for="i in playerNum"
@@ -51,7 +54,7 @@
 					/>
 					<small v-if="name != ''">{{ nameLength }} / {{ maxName }}</small>
 				</label>
-				<button type="submit" class="deal-btn" :disabled="!pin || number == 0 || isBusy">
+				<button type="submit" class="deal-btn" :disabled="!pin || isBusy">
 					{{ isBusy ? $t("入座中…") : $t("入座") }}
 				</button>
 			</div>
@@ -62,8 +65,8 @@
 			<div class="deal-note center">
 				{{
 					isLooking
-						? $t("本場 PIN 碼 {pin}・{n} 號玩家", {pin: pin, n: number})
-						: $t("本場 PIN 碼 {pin}", {pin: pin})
+						? $t("本場房號 {pin}・{n} 號玩家", {pin: pin, n: number})
+						: $t("本場房號 {pin}", {pin: pin})
 				}}
 			</div>
 			<div class="deal-card-area">
@@ -117,7 +120,7 @@
 			@close="closeVote"
 		></player-vote>
 
-		<!-- 掃完碼先問 PIN 碼，對了才選號碼 -->
+		<!-- 掃完碼先問房號，對了才選號碼 -->
 		<pin-pad
 			v-if="isPadOpen && playerNum > 0"
 			ref="pad"
@@ -134,7 +137,7 @@
 		<confirm-dialog
 			v-if="problem == 'back'"
 			:title="$t('還是這一場嗎？')"
-			:text="$t('看一下主持人的 PIN 碼一不一樣')"
+			:text="$t('看一下主持人的房號一不一樣')"
 			:ok-text="$t('正確，繼續')"
 			:cancel-text="$t('不是這一場')"
 			@ok="comeBack"
@@ -142,7 +145,7 @@
 		>
 			<div class="deal-same-game">
 				<div>
-					<span>{{ $t("本場 PIN 碼") }}</span
+					<span>{{ $t("本場房號") }}</span
 					><b>{{ pin }}</b>
 				</div>
 				<div>
@@ -198,12 +201,14 @@ export default {
 			// 同一支手機會記住上次的暱稱
 			name: getName(),
 			maxName: MAX_NAME,
-			// 檢查過的 PIN 碼，還沒輸入對就是空的
+			// 檢查過的房號，還沒輸入對就是空的
 			pin: seat ? seat.pin : "",
 			isPadOpen: !seat,
 			// 小視窗要說明的錯誤：pin 不符、limit 試太多次
 			padProblem: "",
 			isBusy: false,
+			// 沒選號碼就按入座，讓號碼亮起來
+			isHinting: false,
 			// 跳出哪個視窗，名稱跟 room.js 的錯誤一樣；back 確認是不是同一場、rescan 請他重新掃碼
 			problem: seat ? "back" : "",
 			// 視窗裡提到的號碼
@@ -220,15 +225,15 @@ export default {
 		},
 		padTitle: function() {
 			if (this.padProblem) {
-				return this.padProblem == "pin" ? t("PIN 碼不符") : t("試太多次了");
+				return this.padProblem == "pin" ? t("房號不符") : t("試太多次了");
 			}
-			return this.pin ? t("修改 PIN 碼") : t("請輸入 PIN 碼");
+			return this.pin ? t("修改房號") : t("請輸入房號");
 		},
 		padText: function() {
 			if (this.padProblem == "pin") {
 				return t("請再輸入一次。如果還是不對，\n請重新掃描主持人的 QR code。");
 			}
-			return this.padProblem ? t("請等一分鐘，\n再看主持人的手機輸入。") : t("PIN 碼在主持人的手機上");
+			return this.padProblem ? t("請等一分鐘，\n再看主持人的手機輸入。") : t("房號在主持人的手機上");
 		},
 		// 只有一個按鈕的視窗要寫什麼
 		notice: function() {
@@ -365,8 +370,18 @@ export default {
 				return;
 			}
 			this.number = i;
+			this.isHinting = false;
 			// 螢幕放不下時，滑到暱稱和入座
 			this.$refs.actions.scrollIntoView({block: "nearest", behavior: "smooth"});
+		},
+		// 先關再開，每按一次都會重新閃
+		hintSeats: function() {
+			this.isHinting = false;
+			this.$nextTick(() => {
+				void this.$refs.table.offsetWidth;
+				this.isHinting = true;
+				this.$refs.table.scrollIntoView({block: "center", behavior: "smooth"});
+			});
 		},
 		// 按鍵盤的完成只收起鍵盤，不要直接入座；選字中的 Enter 不算
 		finishName: function(event) {
@@ -387,7 +402,7 @@ export default {
 			this.isPadOpen = false;
 			this.checking = null;
 		},
-		// 檢查 PIN 碼，順便看哪些號碼有人坐
+		// 檢查房號，順便看哪些號碼有人坐
 		checkPin: async function(pin) {
 			// 檢查到一半按了取消或重新打開視窗，結果就不算數
 			var checking = {};
@@ -461,7 +476,11 @@ export default {
 			}
 		},
 		submit: async function() {
-			if (!this.pin || this.number == 0 || this.isBusy) {
+			if (!this.pin || this.isBusy) {
+				return;
+			}
+			if (this.number == 0) {
+				this.hintSeats();
 				return;
 			}
 			var number = this.number;

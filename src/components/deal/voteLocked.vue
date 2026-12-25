@@ -10,22 +10,26 @@
 					{{ $t("你已鎖定") }}
 				</div>
 				<!-- 平常藏起來，免得還沒喊 3、2、1 就被旁邊的人看到 -->
-				<button
-					type="button"
-					class="deal-link peek"
-					:aria-label="isPeeking ? voteText : $t('按住看我投給誰')"
-					@pointerdown.prevent="isPeeking = true"
-					@keydown.space.prevent="isPeeking = true"
-					@keydown.enter.prevent="isPeeking = true"
-					@keyup="isPeeking = false"
-					@blur="isPeeking = false"
-					@contextmenu.prevent
-				>
-					{{ isPeeking ? voteText : $t("按住看我投給誰") }}
-				</button>
+				<div class="deal-waiting-links">
+					<button
+						type="button"
+						class="deal-link peek"
+						:aria-label="isPeeking ? voteText : $t('按住看我投給誰')"
+						@pointerdown.prevent="isPeeking = true"
+						@keydown.space.prevent="isPeeking = true"
+						@keydown.enter.prevent="isPeeking = true"
+						@keyup="isPeeking = false"
+						@blur="isPeeking = false"
+						@contextmenu.prevent
+					>
+						{{ isPeeking ? voteText : $t("按住看我投給誰") }}
+					</button>
+					<button v-if="canChange" type="button" class="deal-link" @click="change">{{ $t("更改投票對象") }}</button>
+				</div>
 				<div class="deal-waiting-call">
 					{{ isReady ? $t("仔細聽，主持人喊") : $t("等主持人喊") }}
 					<b>321</b>
+					<strong>{{ $t("請投票") }}</strong>
 				</div>
 				<ol>
 					<li>{{ $t("點下面的「亮出號碼」") }}</li>
@@ -36,11 +40,11 @@
 			<div class="deal-actions">
 				<template v-if="hasRecords">
 					<div class="deal-waiting-status" role="status">{{ countText }}</div>
-					<div v-if="!round.unsent" class="deal-waiting-dots" :class="{many: playerNum > 12}" aria-hidden="true">
+					<div v-if="!round.unsent" class="deal-waiting-dots" :class="{many: playerNum > 12}" role="img" :aria-label="status">
 						<span v-for="i in shownNumbers" :key="i" :class="dotClass(i)">{{ i }}</span>
 					</div>
 				</template>
-				<button type="button" class="deal-btn show" :class="{'dark strong': !isReady}" @click="isShowing = true">
+				<button type="button" class="deal-btn show" :class="{'dark strong': !isReady}" @click="show">
 					{{ $t("亮出號碼") }}
 				</button>
 			</div>
@@ -51,7 +55,7 @@
 
 <script>
 import awake from "@/assets/js/awake.js";
-import {listText, t} from "@/assets/js/i18n.js";
+import {t} from "@/assets/js/i18n.js";
 import overlay from "@/assets/js/overlay.js";
 import topBar from "@/components/deal/topBar.vue";
 import voteShow from "@/components/deal/voteShow.vue";
@@ -70,6 +74,8 @@ export default {
 		playerNum: {type: Number, required: true},
 		// 沒人坐的號碼
 		empty: {type: Array, required: true},
+		// 還沒亮出號碼，可以回去重選
+		canChange: {type: Boolean, required: true},
 		// 沒有連線的發牌，不知道別人鎖定了沒
 		hasRecords: {type: Boolean, required: true},
 	},
@@ -93,11 +99,7 @@ export default {
 				return this.status;
 			}
 			var total = this.shownNumbers.length - (this.round.dead || []).length;
-			return t("已鎖定 {n} / {total}，等 {list} 號", {
-				n: total - waiting.length,
-				total: total,
-				list: listText(waiting),
-			});
+			return t("等待其他玩家鎖定投票...（{n} / {total}）", {n: total - waiting.length, total: total});
 		},
 	},
 	created: function() {
@@ -119,7 +121,14 @@ export default {
 			return (this.round.dead || []).indexOf(i) >= 0 ? "dead" : "";
 		},
 		finish: function() {
+			this.close();
+		},
+		show: function() {
 			this.$emit("shown");
+			this.isShowing = true;
+		},
+		change: function() {
+			this.$emit("change");
 			this.close();
 		},
 	},

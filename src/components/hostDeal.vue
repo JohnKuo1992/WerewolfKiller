@@ -6,7 +6,7 @@
 				<canvas ref="qrcode"></canvas>
 			</div>
 			<div class="deal-pin-block">
-				<div>{{ $t("本場 PIN 碼") }}</div>
+				<div>{{ $t("本場房號") }}</div>
 				<div class="deal-pin">{{ game.pin }}</div>
 				<div>{{ summary }}</div>
 			</div>
@@ -54,7 +54,7 @@
 		<confirm-dialog
 			v-if="confirming == 'redeal'"
 			:title="$t('要重新發牌嗎？')"
-			:text="$t('會產生新的 QR code 和 PIN 碼，\n所有玩家都要重新掃碼。')"
+			:text="$t('會產生新的 QR code 和房號，\n所有玩家都要重新掃碼。')"
 			:ok-text="$t('重新發牌')"
 			:cancel-text="$t('取消')"
 			@ok="redeal(createRoom)"
@@ -332,10 +332,10 @@ export default {
 			}
 		},
 		share: function() {
-			// 分享的文字不放 PIN 碼，否則點到舊訊息就會進到上一場
+			// 分享的文字不放房號，否則點到舊訊息就會進到上一場
 			if (navigator.share) {
 				navigator
-					.share({title: t("狼人殺"), text: t("加入狼人殺！PIN 碼請看主持人的手機。"), url: this.joinUrl})
+					.share({title: t("狼人殺"), text: t("加入狼人殺！房號請看主持人的手機。"), url: this.joinUrl})
 					.catch(() => {});
 				return;
 			}

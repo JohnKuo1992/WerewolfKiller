@@ -9,7 +9,7 @@ import {createStore} from "@/assets/js/store.js";
  * 兩種發牌對玩家的頁面來說用法一樣，看 joinRoom 的回傳。
  *
  * 失敗時丟出的 Error，message 是：
- * offline 連不上、pin PIN 碼不符、taken 有人坐了、seat 座位被釋放、gone 過期、limit 試太多次、locked 看過牌不能換
+ * offline 連不上、pin 房號不符、taken 有人坐了、seat 座位被釋放、gone 過期、limit 試太多次、locked 看過牌不能換
  */
 
 const ROOM_CODE = /^[a-z0-9]{9}[6-9a-f]$/;
@@ -157,7 +157,7 @@ export function saveMemo(code, text) {
 	memos.set(code, {text: text});
 }
 
-// 坐好的座位：{pin, number, gameRoles, role}。切出去再回來不用重新輸入 PIN 碼；看過的牌沒有網路也能再看
+// 坐好的座位：{pin, number, gameRoles, role}。切出去再回來不用重新輸入房號；看過的牌沒有網路也能再看
 const mySeats = createStore("wkap.seats");
 
 export function getSeat(code) {
@@ -171,6 +171,18 @@ export function saveSeat(code, seat) {
 export function forgetSeat(code) {
 	mySeats.set(code, null);
 	pending.set(code, null);
+	shownRounds.set(code, null);
+}
+
+// 亮過號碼的那幾輪：{rounds}。亮過就不能再改
+const shownRounds = createStore("wkap.shown");
+
+export function getShown(code) {
+	return _.get(shownRounds.get(code), "rounds", []).slice();
+}
+
+export function saveShown(code, rounds) {
+	shownRounds.set(code, {rounds: rounds});
 }
 
 // ---- 訊號不好也能投票 ----
@@ -195,9 +207,11 @@ async function sendPending() {
 				resendTimer = setTimeout(flushVotes, RESEND_MS);
 				return false;
 			}
-			// 座位被釋放、已經投過等等，再送也沒用
+			// 座位被釋放、這一場結束等等，再送也沒用
 		}
-		const left = _.omit(_.get(pending.get(code), "votes"), round);
+		const now = _.get(pending.get(code), "votes");
+		// 送的途中又改了，就接著送新的
+		const left = _.get(now, round) === votes[round] ? _.omit(now, round) : now;
 		pending.set(code, _.isEmpty(left) ? null : {pin: pin, number: number, votes: left});
 	}
 	return true;
@@ -236,7 +250,7 @@ function serverRoom(code) {
 	return {
 		// 有連線才有暱稱；大家都鎖定後，也看得到誰投給誰
 		hasRecords: true,
-		// 按過「展開投票結果」的那幾輪
+		// 按過「讀取投票結果」的那幾輪
 		opened: [],
 		votes: async (pin, number) => {
 			try {
@@ -274,8 +288,7 @@ function serverRoom(code) {
 const localBallots = createStore("wkap.votes");
 
 function saveLocalVote(code, round, target) {
-	// 鎖定過就不改
-	localBallots.set(code, {votes: Object.assign({[round]: target}, _.get(localBallots.get(code), "votes"))});
+	localBallots.set(code, {votes: Object.assign({}, _.get(localBallots.get(code), "votes"), {[round]: target})});
 }
 
 function localVotes(code) {

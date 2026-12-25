@@ -261,9 +261,7 @@ export class Game extends DurableObject {
 		if (round.votes[mine] === target) {
 			return;
 		}
-		if (round.votes[mine] !== null) {
-			return [409, {error: "voted"}];
-		}
+		// 亮出號碼之前都能改，亮過沒有由玩家的手機記住
 		round.votes[mine] = target;
 		settle(game);
 		await this.ctx.storage.put("game", game);

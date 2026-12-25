@@ -35,7 +35,7 @@ export default {
 	components: {sheriffStar},
 	props: {
 		state: {type: Object, required: true},
-		// 按過「展開投票結果」的那幾輪
+		// 按過「讀取投票結果」的那幾輪
 		opened: {type: Array, required: true},
 		playerNum: {type: Number, required: true},
 		number: {type: Number, required: true},

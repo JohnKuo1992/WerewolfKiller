@@ -183,7 +183,7 @@ small {
     background: linear-gradient(transparent, var(--bg) 14px);
 }
 
-/* 主持人頁不固定，否則小螢幕會蓋住 PIN 碼 */
+/* 主持人頁不固定，否則小螢幕會蓋住房號 */
 .deal-actions.two {
     position: static;
     grid-template-columns: 1fr 1fr;
@@ -1228,7 +1228,7 @@ small {
     font-weight: 700;
 }
 
-/* 輸入 PIN 碼的小視窗，靠近螢幕下方才好按 */
+/* 輸入房號的小視窗，靠近螢幕下方才好按 */
 .deal-mask.pad {
     padding: 12px;
     padding-bottom: calc(12px + env(safe-area-inset-bottom));
@@ -1351,6 +1351,49 @@ small {
 .deal-page .deal-table button[aria-pressed="true"] {
     background: var(--moon);
     color: var(--ink);
+}
+
+/* 選座位：有厚度，看得出來可以按 */
+.deal-page .deal-table.seats button {
+    --glow: 0 0 0 0 transparent;
+    background: #8f383c;
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.28), 0 4px 0 #4f1f21, 0 8px 9px rgba(0, 0, 0, 0.45), var(--glow);
+}
+
+.deal-page .deal-table.seats button:active {
+    transform: translateY(3px);
+}
+
+.deal-page .deal-table.seats .taken,
+.deal-page .deal-table.seats button:disabled {
+    background: #4c1418;
+    box-shadow: none;
+}
+
+.deal-page .deal-table.seats button[aria-pressed="true"] {
+    background: var(--moon);
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5), 0 4px 0 #867643, 0 8px 9px rgba(0, 0, 0, 0.45);
+    transform: scale(1.18);
+}
+
+.deal-table.seats .deal-table-center strong {
+    font-size: min(22px, 5.6vw);
+    line-height: 1.35;
+    white-space: pre-line;
+    text-align: center;
+    color: var(--moon);
+}
+
+/* 沒選就按入座：閃兩下，之後亮著等他選 */
+.deal-page .deal-table.seats.hint button:not(.taken):not(:disabled) {
+    --glow: 0 0 0 4px var(--moon), 0 0 20px 6px rgba(244, 215, 122, 0.7);
+    animation: seat-hint 0.45s ease-in-out 2;
+}
+
+@keyframes seat-hint {
+    50% {
+        box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.28), 0 4px 0 #4f1f21, 0 8px 9px rgba(0, 0, 0, 0.45), 0 0 0 0 transparent;
+    }
 }
 
 /* 投票 */
@@ -1564,8 +1607,17 @@ small {
     gap: 8px;
 }
 
-.deal-page .deal-link.peek {
+.deal-waiting-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.deal-waiting-links .deal-link {
     font-size: 15px;
+}
+
+.deal-page .deal-link.peek {
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
@@ -1587,7 +1639,18 @@ small {
     color: var(--line);
 }
 
-.deal-waiting.ready .deal-waiting-call b {
+.deal-waiting-call strong {
+    display: block;
+    padding-left: 6px;
+    font-size: 40px;
+    line-height: 1.2;
+    font-weight: 900;
+    letter-spacing: 6px;
+    color: var(--line);
+}
+
+.deal-waiting.ready .deal-waiting-call b,
+.deal-waiting.ready .deal-waiting-call strong {
     color: var(--moon);
 }
 
@@ -1625,7 +1688,7 @@ small {
 }
 
 .deal-waiting-status,
-.deal-open-result [role="status"] {
+.deal-open-result [role="status"] span {
     white-space: pre-line;
 }
 
@@ -2292,7 +2355,7 @@ small {
 
 .deal-page .deal-btn.strong {
     background: var(--panel);
-    font-size: 18px;
+    font-size: min(18px, 4.7vw);
     font-weight: 700;
 }
 
@@ -2564,6 +2627,10 @@ small {
         font-size: 64px;
     }
 
+    .deal-waiting-call strong {
+        font-size: 28px;
+    }
+
     .deal-waiting-call {
         margin-top: 0;
         font-size: 20px;
@@ -2713,6 +2780,10 @@ small {
 @media (prefers-reduced-motion: reduce) {
     .deal-card-back {
         transition: none;
+    }
+
+    .deal-page .deal-table.seats.hint button {
+        animation: none;
     }
 }
 
