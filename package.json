@@ -51,8 +51,6 @@
         "webpack-merge": "^5.8.0"
     },
     "dependencies": {
-        "bootstrap": "^5.2.0",
-        "bootstrap-icons": "^1.9.1",
         "core-js": "^3.16.2",
         "lodash": "^4.17.21",
         "qrcode-generator": "^2.0.4",

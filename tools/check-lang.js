@@ -5,8 +5,7 @@
 const fs = require("fs");
 const path = require("path");
 const ROOT = path.join(__dirname, "..", "src");
-// 2020 年的筆記頁沒有翻譯
-const SKIPPED = /components\/(note\.vue|(note|hostPage|hostSettingPage|common)\/)|assets\/js\/(i18n|lodash)\.js/;
+const SKIPPED = /assets\/js\/(i18n|lodash)\.js/;
 const HAN = /[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]/;
 
 function listFiles(folder) {

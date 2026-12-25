@@ -20,12 +20,7 @@ export default new VueRouter({
             component: JoinGame,
         },
         {
-            path: '/note',
-            // 2020 年的筆記頁，樣式另外下載
-            component: () => import(/* webpackChunkName: "note" */ "@/components/note.vue"),
-        },
-        {
-            // 舊版的連結（/gameRoom、/player）已經不能用，回首頁
+            // 舊版的連結（/gameRoom、/player、/note）已經不能用，回首頁
             path: '*',
             redirect: { path: '/', query: {} },
         }

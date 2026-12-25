@@ -9,10 +9,6 @@
 			<div class="deal-sheet" role="dialog" aria-modal="true" :aria-label="$t('選單')">
 				<h2>{{ $t("選單") }}</h2>
 				<button type="button" @click="choose('isShowIntro')">{{ $t("角色介紹") }}</button>
-				<!-- 2020 年的筆記頁只有中文 -->
-				<button v-if="language == 'zh-Hant'" type="button" @click="$router.push('/note')">
-					{{ $t("玩家筆記") }}<span class="deal-small">{{ $t("測試中") }}</span>
-				</button>
 				<button v-if="$route.path != '/'" type="button" @click="$router.push('/')">{{ $t("回首頁重新開局") }}</button>
 				<button type="button" @click="choose('isShowLanguage')">
 					{{ $t("語言") }}<template v-if="language != 'en'"> Language</template><span class="deal-small">{{ languageName }}</span>
