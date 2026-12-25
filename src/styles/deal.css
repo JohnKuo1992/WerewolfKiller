@@ -137,6 +137,7 @@ small {
 
 .deal-title,
 .deal-dialog h2,
+.deal-table-center h2,
 .deal-sheet h2,
 .deal-hero h1,
 .deal-card-face h1 {
@@ -147,10 +148,6 @@ small {
 .deal-title {
     font-size: 28px;
     line-height: 1.45;
-}
-
-.deal-title.seat {
-    margin-top: 10px;
 }
 
 .deal-page .center {
@@ -164,10 +161,6 @@ small {
 .deal-small {
     font-size: 14px;
     color: var(--muted);
-}
-
-.deal-title.seat + .deal-small {
-    margin-top: -8px;
 }
 
 /* 主要按鈕固定在畫面底部，內容比較長時也按得到 */
@@ -1348,16 +1341,14 @@ small {
     color: #a5807b;
 }
 
-.deal-page .deal-table button[aria-pressed="true"] {
-    background: var(--moon);
+.deal-page .deal-table.seats button[aria-pressed="true"] {
     color: var(--ink);
 }
 
 /* 選座位：有厚度，看得出來可以按 */
 .deal-page .deal-table.seats button {
-    --glow: 0 0 0 0 transparent;
     background: #8f383c;
-    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.28), 0 4px 0 #4f1f21, 0 8px 9px rgba(0, 0, 0, 0.45), var(--glow);
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.28), 0 4px 0 #4f1f21, 0 8px 9px rgba(0, 0, 0, 0.45);
 }
 
 .deal-page .deal-table.seats button:active {
@@ -1376,24 +1367,72 @@ small {
     transform: scale(1.18);
 }
 
-.deal-table.seats .deal-table-center strong {
-    font-size: min(22px, 5.6vw);
-    line-height: 1.35;
-    white-space: pre-line;
+.deal-table.seats {
+    max-width: 342px;
+    margin: 24px auto 8px;
+}
+
+.deal-table.seats .deal-table-center {
     text-align: center;
+}
+
+.deal-table.seats .deal-table-center b {
+    font-size: 60px;
+}
+
+.deal-table.seats .deal-table-center strong {
+    margin-bottom: 6px;
+    font-size: 18px;
+    color: var(--text);
+}
+
+.deal-table.seats .deal-table-center h2 {
+    margin-bottom: 12px;
+    font-size: min(31px, 8vw);
+    line-height: 1.3;
+    white-space: pre-line;
+    color: var(--text);
+    animation: deal-float 3s ease-in-out infinite;
+}
+
+.deal-table.seats .deal-table-center h2.hint {
+    font-size: min(24px, 6.2vw);
     color: var(--moon);
 }
 
-/* 沒選就按入座：閃兩下，之後亮著等他選 */
-.deal-page .deal-table.seats.hint button:not(.taken):not(:disabled) {
-    --glow: 0 0 0 4px var(--moon), 0 0 20px 6px rgba(244, 215, 122, 0.7);
-    animation: seat-hint 0.45s ease-in-out 2;
+.deal-table-tip {
+    max-width: 92%;
+    font-size: min(14px, 3.7vw);
+    line-height: 1.5;
+    white-space: pre-line;
 }
 
-@keyframes seat-hint {
-    50% {
-        box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.28), 0 4px 0 #4f1f21, 0 8px 9px rgba(0, 0, 0, 0.45), 0 0 0 0 transparent;
+@keyframes deal-float {
+    0%,
+    100% {
+        transform: translateY(4px);
     }
+
+    50% {
+        transform: translateY(-6px);
+    }
+}
+
+/* 問號不算寬度，前面的字才會在正中間 */
+.deal-hang {
+    position: relative;
+    white-space: nowrap;
+}
+
+.deal-hang i {
+    position: absolute;
+    left: 100%;
+    font-style: normal;
+}
+
+/* 沒選就按入座：可以選的號碼圍一圈黃線 */
+.deal-page .deal-table.seats.hint button:not(.taken):not(:disabled) {
+    box-shadow: inset 0 0 0 3px var(--moon), 0 4px 0 #4f1f21, 0 8px 9px rgba(0, 0, 0, 0.45);
 }
 
 /* 投票 */
@@ -1543,9 +1582,15 @@ small {
     font-weight: 900;
 }
 
-.deal-page .deal-table.vote button[aria-pressed="true"] {
-    background: var(--moon);
-    color: var(--ink);
+/* 選到的號碼和棄票都用黃色外框 */
+.deal-page .deal-table.vote button[aria-pressed="true"],
+.deal-page .deal-pair.choose .strong[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 3px var(--moon);
+}
+
+/* 自己是白底，外框裡面多一圈深色才看得清楚 */
+.deal-page .deal-table.vote button.me[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 4px var(--moon), inset 0 0 0 7px var(--panel);
 }
 
 .deal-page .deal-table.vote button:disabled:not([aria-pressed="true"]) {
@@ -1560,179 +1605,32 @@ small {
     text-align: center;
 }
 
-.deal-page .deal-abstain {
-    flex: none;
-    align-self: center;
-    width: 150px;
-    min-height: 52px;
-    margin-top: -2px;
-    border-radius: 26px;
-    background: var(--panel);
-    font-size: 18px;
-    font-weight: 700;
-}
-
-.deal-page .deal-abstain:disabled {
-    opacity: 0.45;
-}
-
-.deal-page .deal-abstain[aria-pressed="true"] {
-    background: var(--moon);
-    color: var(--ink);
+.deal-page .deal-pair.choose .deal-btn:disabled {
+    background: #4c1418;
+    color: #a5807b;
     opacity: 1;
 }
 
 .deal-lock-warn {
+    display: block;
+    text-wrap: balance;
     font-size: 19px;
     color: var(--moon);
 }
 
-/* 等主持人喊 3、2、1 */
-.deal-waiting {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-}
-
-.deal-waiting-lock {
-    padding: 8px 18px;
-    border-radius: 22px;
-    background: var(--panel);
-    font-size: 17px;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.deal-waiting-links {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-}
-
-.deal-waiting-links .deal-link {
-    font-size: 15px;
-}
-
-.deal-page .deal-link.peek {
-    touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
-}
-
-.deal-waiting-call {
-    margin-top: 6%;
-    font-size: 24px;
-    font-weight: 700;
-}
-
-.deal-waiting-call b {
-    display: block;
-    padding-left: 14px;
-    font-size: 92px;
-    line-height: 1.15;
-    font-weight: 900;
-    letter-spacing: 14px;
-    color: var(--line);
-}
-
-.deal-waiting-call strong {
-    display: block;
-    padding-left: 6px;
-    font-size: 40px;
-    line-height: 1.2;
-    font-weight: 900;
-    letter-spacing: 6px;
-    color: var(--line);
-}
-
-.deal-waiting.ready .deal-waiting-call b,
-.deal-waiting.ready .deal-waiting-call strong {
-    color: var(--moon);
-}
-
-.deal-waiting ol {
-    margin: 22px 0 0;
-    padding: 0;
-    list-style: none;
-    counter-reset: step;
-    font-size: min(20px, 5.4vw);
-    font-weight: 700;
-    text-align: left;
+.deal-open-result [role="status"] {
     display: grid;
-    gap: 14px;
+    justify-items: center;
+    line-height: 1.5;
 }
 
-.deal-waiting li {
-    counter-increment: step;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.deal-waiting li::before {
-    content: counter(step);
-    flex: none;
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    background: var(--panel);
-    color: var(--moon);
-    font-size: 17px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.deal-waiting-status,
 .deal-open-result [role="status"] span {
     white-space: pre-line;
 }
 
-.deal-waiting-status {
-    font-size: 17px;
+.deal-open-result [role="status"] .strong {
     font-weight: 700;
-    text-align: center;
-}
-
-.deal-waiting-dots {
-    margin-bottom: 4px;
-    display: grid;
-    grid-template-columns: repeat(6, 34px);
-    justify-content: center;
-    gap: 8px 14px;
-}
-
-.deal-waiting-dots.many {
-    grid-template-columns: repeat(8, 30px);
-    gap: 8px;
-}
-
-.deal-waiting-dots span {
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: var(--moon);
-    color: var(--ink);
-    font-size: 15px;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.deal-waiting-dots .waiting {
-    background: none;
-    box-shadow: inset 0 0 0 2px var(--line);
     color: var(--text);
-}
-
-.deal-waiting-dots .dead {
-    background: #2a0709;
-    color: #a5807b;
-    text-decoration: line-through 2px #ff6a60;
 }
 
 /* 還是同一場嗎 */
@@ -1768,16 +1666,6 @@ small {
     font-weight: 700;
 }
 
-.deal-page .deal-btn.show.strong {
-    font-size: 24px;
-}
-
-.deal-page .deal-btn.show {
-    min-height: 84px;
-    border-radius: 24px;
-    font-size: 24px;
-}
-
 .deal-overlay.show {
     padding: 32px 20px 20px;
     padding-bottom: calc(20px + env(safe-area-inset-bottom));
@@ -1794,13 +1682,13 @@ small {
 }
 
 .deal-overlay.show b {
-    font-size: min(480px, 122vw, 60vh);
+    font-size: min(480px, 122vw, 56vh);
     line-height: 1;
     font-weight: 900;
 }
 
 .deal-overlay.show b.small {
-    font-size: min(480px, 78vw, 60vh);
+    font-size: min(480px, 78vw, 56vh);
     letter-spacing: -0.04em;
 }
 
@@ -1808,9 +1696,17 @@ small {
     font-size: min(420px, 84vw, 56vh);
 }
 
-.deal-page .deal-overlay.show button {
+.deal-show-end {
     width: 100%;
     max-width: 440px;
+    font-size: 17px;
+    line-height: 1.5;
+    white-space: pre-line;
+    display: grid;
+    gap: 14px;
+}
+
+.deal-page .deal-overlay.show button {
     background: var(--ink);
     color: var(--moon);
 }
@@ -2010,10 +1906,15 @@ small {
     fill: #2a0709;
 }
 
-.deal-graph .node.waiting {
+.deal-graph .node.waiting,
+.deal-graph .node.pending {
     fill: var(--panel);
     stroke: var(--line);
     stroke-width: 2;
+}
+
+.deal-graph .node.pending {
+    stroke-dasharray: 4 3;
 }
 
 .deal-graph .strike {
@@ -2568,6 +2469,28 @@ small {
     display: grid;
 }
 
+/* 一般高度的手機，讓「讀取投票結果」不用滑就看得到 */
+@media (max-height: 790px) {
+    .deal-content.vote {
+        --top: 14px;
+        gap: 10px;
+    }
+
+    .deal-table.vote {
+        max-width: 296px;
+    }
+
+    .deal-table.vote.named {
+        max-width: 320px;
+        aspect-ratio: 320 / 345;
+    }
+
+    .deal-content.vote .deal-actions {
+        padding-top: 10px;
+        gap: 8px;
+    }
+}
+
 /* 比較矮的手機畫面 */
 @media (max-height: 720px) {
     .deal-content.vote {
@@ -2608,41 +2531,14 @@ small {
         font-size: 15px;
     }
 
-    .deal-page .deal-abstain {
-        min-height: 44px;
+    .deal-content.vote .deal-pair.choose .deal-btn {
+        min-height: 46px;
     }
 
     .deal-page .deal-ballots button,
     .deal-page .deal-sheriff-grid button {
         width: 46px;
         height: 46px;
-    }
-
-    .deal-content.waiting-page {
-        padding-top: 14px;
-        gap: 6px;
-    }
-
-    .deal-waiting-call b {
-        font-size: 64px;
-    }
-
-    .deal-waiting-call strong {
-        font-size: 28px;
-    }
-
-    .deal-waiting-call {
-        margin-top: 0;
-        font-size: 20px;
-    }
-
-    .deal-waiting ol {
-        margin-top: 6px;
-        gap: 8px;
-    }
-
-    .deal-page .deal-btn.show {
-        min-height: 64px;
     }
 
     form.deal-content {
@@ -2654,12 +2550,13 @@ small {
         height: 56px;
     }
 
-    .deal-title.seat {
-        margin-top: 0;
-    }
-
     .deal-table {
         max-width: 296px;
+    }
+
+    .deal-table.seats {
+        max-width: 310px;
+        margin: 8px auto 0;
     }
 
     .deal-content.picker {
@@ -2768,10 +2665,6 @@ small {
         font-size: 12px;
     }
 
-    .deal-title.seat + .deal-small {
-        font-size: 13px;
-    }
-
     .deal-table-center b {
         font-size: 60px;
     }
@@ -2782,7 +2675,7 @@ small {
         transition: none;
     }
 
-    .deal-page .deal-table.seats.hint button {
+    .deal-table.seats .deal-table-center h2 {
         animation: none;
     }
 }
@@ -2823,6 +2716,11 @@ small {
 
 .deal-dialog-text {
     white-space: pre-line;
+}
+
+.deal-dialog[role="alertdialog"] .deal-dialog-text {
+    font-size: 17px;
+    line-height: 1.6;
 }
 
 .deal-donate {
@@ -2902,4 +2800,9 @@ small {
 :root:lang(th) .deal-role-name > span:first-child {
     white-space: normal;
     line-height: 1.15;
+}
+
+/* 日文的視窗標題比較長，留位置給掛在旁邊的問號 */
+:root:lang(ja) .deal-dialog h2 {
+    padding: 0 1em;
 }

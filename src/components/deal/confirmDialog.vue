@@ -2,10 +2,10 @@
 	<div class="deal-mask">
 		<div class="deal-dialog" role="alertdialog" aria-modal="true" :aria-label="title">
 			<h2>
-				{{ title }}<span v-if="subtitle" class="deal-dialog-name">{{ subtitle }}</span>
+				<center-text :text="title"></center-text><span v-if="subtitle" class="deal-dialog-name">{{ subtitle }}</span>
 			</h2>
 			<div>
-				<div v-if="text" class="deal-dialog-text">{{ text }}</div>
+				<div v-if="text" class="deal-dialog-text"><center-text :text="text"></center-text></div>
 				<slot></slot>
 			</div>
 			<button ref="ok" type="button" class="deal-btn" @click="$emit('ok')">{{ okText }}</button>
@@ -16,7 +16,10 @@
 </template>
 
 <script>
+import centerText from "@/components/deal/centerText.vue";
+
 export default {
+	components: {centerText},
 	emits: ["ok", "second", "cancel"],
 	props: {
 		title: {type: String, required: true},

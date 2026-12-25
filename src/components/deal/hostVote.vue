@@ -8,13 +8,13 @@
 					:state="state"
 					:round="round"
 					:done="doneRounds"
-					:done-text="$t('全部鎖定')"
+					:done-text="$t('全部投完')"
 					@choose="choose"
 				></round-tabs>
 			</div>
 			<template v-if="state">
 				<div class="deal-seats-head">
-					<b>{{ $t("已鎖定 {n} / {total}", {n: current.locked.length, total: total}) }}</b>
+					<b>{{ $t("已投票 {n} / {total}", {n: current.locked.length, total: total}) }}</b>
 					<button v-if="isPaused" type="button" class="deal-link" @click="start">{{ $t("繼續更新") }}</button>
 					<span v-else class="deal-small">{{ $t("點號碼可以幫他解鎖") }}</span>
 				</div>
@@ -47,7 +47,7 @@
 					<button type="button" class="deal-link" @click="isPicking = true">{{ state.sheriff ? $t("更換") : $t("選擇") }}</button>
 				</div>
 
-				<!-- 有人鎖定就直接出現，不用公布 -->
+				<!-- 有人投票就直接出現，不用公布 -->
 				<vote-result
 					v-if="current.count > 0"
 					:title="current.closed ? $t('投票結果') : $t('目前結果')"
@@ -141,7 +141,7 @@ export default {
 			return _.some(_.range(1, this.playerNum + 1), (i) => this.ballotClass(i) == "empty");
 		},
 		ballotText: function() {
-			return Object.assign({waiting: t("還沒投"), viewed: t("已鎖定"), dead: t("出局")}, this.hasEmpty ? {empty: t("沒人坐")} : {});
+			return Object.assign({waiting: t("還沒投"), viewed: t("已投票"), dead: t("出局")}, this.hasEmpty ? {empty: t("沒人坐")} : {});
 		},
 		total: function() {
 			return this.current.locked.length + this.waiting.length;
@@ -153,7 +153,7 @@ export default {
 		doneRounds: function() {
 			return this.state.rounds.filter((round) => round.closed).map((round) => round.id);
 		},
-		// 大家都鎖定後，票數最高的人；平票就是 0
+		// 大家都投完後，票數最高的人；平票就是 0
 		winner: function() {
 			var top = this.current.closed ? topOf(this.current) : [];
 			return top.length == 1 ? top[0] : 0;

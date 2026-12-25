@@ -6,7 +6,7 @@ import {DurableObject} from "cloudflare:workers";
  *
  * 投票：一輪的代號是「第幾天-第幾次平票」，第 0 天是選警長，例如 0-0 警長、1-0 第一日、1-1 第一日平票。
  * 這裡只負責記錄，不管現場的規則：每一輪都能投、每個號碼都能選，誰先投就開那一輪。
- * 鎖定後不能改，除非主持人解鎖。全部鎖定以前，只有主持人看得到誰投給誰。
+ * 大家都投完就公布誰投給誰；還沒投完時，投過的人也可以要求先讀取。
  */
 
 const ROLES = ["WK", "WW", "GR", "WB", "WF", "SE", "WC", "HT", "GD", "KT", "MG", "VL"];
@@ -82,7 +82,7 @@ function isOut(game, id, number) {
 	return day > 0 && game.out[number] <= day;
 }
 
-// 還在等誰鎖定；沒人坐的號碼和出局的人不用等
+// 還在等誰投；沒人坐的號碼和出局的人不用等
 function listWaiting(game, id) {
 	return game.seats.flatMap((seat, i) =>
 		seat && game.rounds[id].votes[i] === null && !isOut(game, id, i + 1) ? [i + 1] : []
@@ -94,7 +94,7 @@ function listDead(game, id) {
 	return game.seats.flatMap((seat, i) => (game.rounds[id].votes[i] === null && isOut(game, id, i + 1) ? [i + 1] : []));
 }
 
-// 大家都鎖定的那幾輪就公布，回傳有沒有改變。公布後不會收回，晚到的票還是能補上
+// 大家都投完的那幾輪就公布，回傳有沒有改變。公布後不會收回，晚到的票還是能補上
 function settle(game) {
 	const ready = Object.entries(game.rounds).filter(
 		([id, round]) => !round.closed && round.votes.some((vote) => vote !== null) && listWaiting(game, id).length === 0
@@ -116,7 +116,7 @@ function cleanOut(game, out) {
 	);
 }
 
-// 給玩家或主持人看的投票狀況；還沒公布的只說誰還沒鎖定，extra 補上各自能看的部分
+// 給玩家或主持人看的投票狀況；還沒公布的只說誰還沒投，extra 補上各自能看的部分
 function showRounds(game, extra) {
 	const rounds = Object.entries(game.rounds).map(([id, round]) => ({
 		id,
@@ -125,7 +125,7 @@ function showRounds(game, extra) {
 		waiting: listWaiting(game, id),
 		dead: listDead(game, id),
 		...(round.closed ? {votes: round.votes, out: round.out, sheriff: round.sheriff} : {}),
-		...extra(round),
+		...extra(round, id),
 	}));
 	return {rounds, sheriff: game.sheriff, empty: game.seats.flatMap((seat, i) => (seat ? [] : [i + 1]))};
 }
@@ -243,7 +243,12 @@ export class Game extends DurableObject {
 					return error;
 				}
 			}
-			return [200, {...showRounds(game, (round) => ({mine: round.votes[mine]})), names: listNames(game)}];
+			// 投過的人可以先讀取還沒投完的那幾輪；沒投的人不行，免得看完別人的才投
+			const read = Array.isArray(body.read) ? body.read : [];
+			const early = (round, id) =>
+				read.includes(id) && round.votes[mine] !== null ? {votes: round.votes, out: [], sheriff: game.sheriff} : {};
+			const mineOnly = (round, id) => ({...(round.closed ? {} : early(round, id)), mine: round.votes[mine]});
+			return [200, {...showRounds(game, mineOnly), names: listNames(game)}];
 		}
 		return [404, {error: "bad"}];
 	}
@@ -261,7 +266,7 @@ export class Game extends DurableObject {
 		if (round.votes[mine] === target) {
 			return;
 		}
-		// 亮出號碼之前都能改，亮過沒有由玩家的手機記住
+		// 投完就不讓改是由玩家的手機控制；這裡只記最後一次
 		round.votes[mine] = target;
 		settle(game);
 		await this.ctx.storage.put("game", game);

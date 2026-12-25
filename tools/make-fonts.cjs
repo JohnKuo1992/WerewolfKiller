@@ -18,7 +18,7 @@ const FONTS = {
 const AGENT = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
 const HAN_NUMBERS = "零一二三四五六七八九十";
 
-const keys = JSON.parse(execFileSync("node", [path.join(__dirname, "check-lang.js"), "--keys"], {encoding: "utf8"}));
+const keys = JSON.parse(execFileSync("node", [path.join(__dirname, "check-lang.cjs"), "--keys"], {encoding: "utf8"}));
 
 function listFiles(folder) {
 	return fs.readdirSync(folder, {withFileTypes: true}).flatMap((item) => {
@@ -28,7 +28,7 @@ function listFiles(folder) {
 }
 
 // 會用標題字型的行：標題、視窗的標題、角色和段落的名稱、第幾日
-const TITLE_LINE = /<h[12]|title|name: |'text': |警長|平票|第\{|棄票？|投給 \{n\} 號？|PIN 碼|試太多次了|出局/;
+const TITLE_LINE = /<h[12]|title|name: |'text': |警長|平票|第\{|棄票？|投給 \{n\} 號？|房號|試太多次了|出局/;
 const lines = listFiles(SRC)
 	.filter((file) => !/lang\//.test(file))
 	.flatMap((file) => fs.readFileSync(file, "utf8").split("\n"))

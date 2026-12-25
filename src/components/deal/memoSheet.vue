@@ -16,8 +16,6 @@
 			@focus="measure"
 			@blur="measure"
 		></textarea>
-		<!-- 打字時收起來，留位置給字 -->
-		<div v-show="!isTyping"><slot></slot></div>
 	</section>
 </template>
 

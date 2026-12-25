@@ -4,7 +4,7 @@ import {t} from "@/assets/js/i18n.js";
 /*
  * 投票的共用邏輯。一輪的代號是「第幾天-第幾次平票」，第 0 天是選警長：
  * 0-0 警長、1-0 第一日、1-1 第一日平票、1-2 第一日平票 2。
- * closed 是大家都鎖定了，結果可以看；程式只負責記錄，不限制誰能投、投給誰。
+ * closed 是大家都投完了；還沒投完就先讀取的，也會有 votes；程式只負責記錄，不限制誰能投、投給誰。
  * state 是伺服器給的 {rounds: [{id, closed, count, ...}], sheriff}。
  */
 
@@ -61,7 +61,7 @@ export function listDays(state, visited, current) {
 	});
 }
 
-// 打開投票時先看哪一輪：還有人沒鎖定的、剛剛平票的；都沒有就是下一天
+// 打開投票時先看哪一輪：還有人沒投的、剛剛平票的；都沒有就是下一天
 export function currentRound(state) {
 	const sorted = sortRounds(state.rounds);
 	const open = _.findLast(sorted, (round) => !round.closed && round.count > 0);
@@ -75,7 +75,7 @@ export function currentRound(state) {
 	return last ? `${Math.min(30, parseRound(last.id).day + 1)}-0` : "0-0";
 }
 
-// 投票結果，票多的在前面，同票時有 sheriff（警長）投的先：[{target, voters}]；target 是 0 表示棄票、-1 表示沒投（全部鎖定後才列）
+// 投票結果，票多的在前面，同票時有 sheriff（警長）投的先：[{target, voters}]；target 是 0 表示棄票、-1 表示沒投（大家都投完才列）
 export function tally(round, sheriff) {
 	const voters = {};
 	round.votes.forEach((vote, index) => {
@@ -100,7 +100,7 @@ export function topOf(round) {
 	return _.map(rows.filter((row) => row.voters.length == rows[0].voters.length), "target");
 }
 
-// 給螢幕報讀用的號碼說明，例如「5 號，已鎖定，警長」；沒有的就略過
+// 給螢幕報讀用的號碼說明，例如「5 號，已投票，警長」；沒有的就略過
 export function seatLabel(number, details) {
 	return [t("{n} 號", {n: number})].concat(_.compact(details)).join(t("，"));
 }
@@ -121,5 +121,6 @@ export function listColumns(state) {
 export function isShown(state, opened, id) {
 	const order = (round) => parseRound(round).day * 100 + parseRound(round).times;
 	const isLater = (round) => round.closed && order(round.id) > order(id);
-	return findRound(state, id).closed && (opened.indexOf(id) >= 0 || _.some(state.rounds, isLater));
+	const round = findRound(state, id);
+	return round.votes !== undefined && (opened.indexOf(id) >= 0 || (round.closed && _.some(state.rounds, isLater)));
 }

@@ -174,12 +174,14 @@ export default {
 			var isMe = number == this.number;
 			var isDead = (this.round.dead || []).indexOf(number) >= 0;
 			var voters = this.voters[number] || [];
-			var kind = target > 0 ? "voted" : target === 0 ? "none" : isDead ? "dead" : "waiting";
+			var isPending = !this.round.closed && this.round.waiting.indexOf(number) >= 0;
+			var kind = target > 0 ? "voted" : target === 0 ? "none" : isDead ? "dead" : isPending ? "pending" : "waiting";
 			var did = {
 				voted: t("投給 {n} 號", {n: target}),
 				none: t("棄票"),
 				dead: t("出局"),
 				waiting: t("沒投"),
+				pending: t("還沒投票"),
 			}[kind];
 			return Object.assign(this.place(number, 0), {
 				number: number,

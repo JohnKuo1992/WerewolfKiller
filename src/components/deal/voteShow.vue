@@ -3,7 +3,10 @@
 	<div class="deal-overlay show">
 		<div>{{ target === 0 ? $t("{n} 號#棄票", {n: number}) : $t("{n} 號投給", {n: number}) }}</div>
 		<b :class="{small: target >= 10, word: target === 0}">{{ target === 0 ? $t("棄#很大的字") : target }}</b>
-		<button type="button" class="deal-btn" @click="$emit('done')">{{ $t("收起來") }}</button>
+		<div class="deal-show-end">
+			<div>{{ $t("請等待主持人喊 3、2、1 請投票\n將你的手機舉給大家看") }}</div>
+			<button type="button" class="deal-btn" @click="$emit('done')">{{ $t("收起來") }}</button>
+		</div>
 	</div>
 </template>
 

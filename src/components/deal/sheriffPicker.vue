@@ -1,7 +1,7 @@
 <template>
 	<div class="deal-mask">
 		<div class="deal-dialog" role="dialog" aria-modal="true" :aria-label="$t('選警長')">
-			<h2>{{ isNew ? $t("誰當選警長？") : $t("現在誰是警長？") }}</h2>
+			<h2><center-text :text="isNew ? $t('誰當選警長？') : $t('現在誰是警長？')"></center-text></h2>
 			<div v-if="isNew && suggested > 0">{{ $t("先幫你選了票數最高的") }}</div>
 			<div v-else-if="!isNew">{{ $t("警徽移交時，選新的警長") }}</div>
 			<div class="deal-sheriff-grid">
@@ -27,10 +27,11 @@
 
 <script>
 import overlay from "@/assets/js/overlay.js";
+import centerText from "@/components/deal/centerText.vue";
 import sheriffStar from "@/components/deal/sheriffStar.vue";
 
 export default {
-	components: {sheriffStar},
+	components: {centerText, sheriffStar},
 	mixins: [overlay],
 	emits: ["save"],
 	props: {

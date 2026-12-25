@@ -12,16 +12,21 @@
 				<span v-for="i in 4" :key="i">{{ pin[i - 1] }}</span>
 			</button>
 			<div class="deal-note">{{ $t("輸入錯了？點上面的數字可以修改") }}</div>
-			<h2 class="deal-title center seat">{{ $t("你坐幾號？") }}</h2>
-			<div v-if="viewed > 0" class="deal-small center">{{ $t("你已經看過 {n} 號的牌，這一場不能再換號碼。", {n: viewed}) }}</div>
-			<div v-else class="deal-small center">{{ $t("（請務必與左右玩家核對，再次確認清楚自己的號碼）") }}</div>
 			<div ref="table" class="deal-table seats" :class="{hint: isHinting}">
 				<div class="deal-table-center" role="status">
-					<strong v-if="isHinting">{{ $t("請先選\n你的座位號碼") }}</strong>
-					<template v-else
-						><b>{{ number || $t("？") }}</b
-						>{{ $t("號玩家") }}</template
+					<template v-if="number > 0"
+						><b>{{ number }}</b
+						><strong>{{ $t("號玩家") }}</strong></template
 					>
+					<h2 v-else-if="isHinting" class="hint">{{ $t("請先選\n你的座位號碼") }}</h2>
+					<h2 v-else><center-text :text="$t('你是\n幾號玩家？')"></center-text></h2>
+					<div class="deal-table-tip">
+						{{
+							viewed > 0
+								? $t("你已經看過 {n} 號的牌，這一場不能再換號碼。", {n: viewed})
+								: $t("請務必與左右玩家核對\n再次確認清楚自己的號碼")
+						}}
+					</div>
 				</div>
 				<button
 					v-for="i in playerNum"
@@ -169,6 +174,7 @@
 </template>
 
 <script>
+import centerText from "@/components/deal/centerText.vue";
 import pageMenu from "@/components/deal/pageMenu.vue";
 import roleIntro from "@/components/deal/roleIntro.vue";
 import confirmDialog from "@/components/deal/confirmDialog.vue";
@@ -181,7 +187,7 @@ import {campOf, firstLine} from "@/assets/js/roles.js";
 import {joinRoom, getName, saveName, getViewed, saveViewed, getSeat, saveSeat, forgetSeat, MAX_NAME} from "@/assets/js/room.js";
 
 export default {
-	components: {pageMenu, roleIntro, confirmDialog, pinPad, playerVote},
+	components: {centerText, pageMenu, roleIntro, confirmDialog, pinPad, playerVote},
 	data: function() {
 		var code = this.$route.params.code;
 		var viewed = getViewed(code);
@@ -207,7 +213,7 @@ export default {
 			// 小視窗要說明的錯誤：pin 不符、limit 試太多次
 			padProblem: "",
 			isBusy: false,
-			// 沒選號碼就按入座，讓號碼亮起來
+			// 沒選號碼就按入座，用黃圈提示可以選的號碼
 			isHinting: false,
 			// 跳出哪個視窗，名稱跟 room.js 的錯誤一樣；back 確認是不是同一場、rescan 請他重新掃碼
 			problem: seat ? "back" : "",

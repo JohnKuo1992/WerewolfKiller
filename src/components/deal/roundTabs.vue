@@ -41,7 +41,7 @@ export default {
 	},
 	watch: {
 		round: function(id) {
-			// 按過平票但還沒鎖定，切到別天再回來，那一格也還在
+			// 按過平票但還沒投，切到別天再回來，那一格也還在
 			this.visited.push(id);
 			this.showCurrent();
 		},

@@ -102,7 +102,7 @@ export async function getAllRoles(game) {
 }
 
 // 投票：action 是 ballots 看目前的票、unlock 解鎖、sheriff 設警長。
-// 每次都帶上誰出局、在第幾天，伺服器才知道不用等他們鎖定
+// 每次都帶上誰出局、在第幾天，伺服器才知道不用等他們投
 export function hostVotes(game, action, data) {
 	return call(game.code + "/" + action, Object.assign({hostKey: game.hostKey, out: _.mapValues(game.deaths, "day")}, data));
 }
@@ -171,22 +171,10 @@ export function saveSeat(code, seat) {
 export function forgetSeat(code) {
 	mySeats.set(code, null);
 	pending.set(code, null);
-	shownRounds.set(code, null);
-}
-
-// 亮過號碼的那幾輪：{rounds}。亮過就不能再改
-const shownRounds = createStore("wkap.shown");
-
-export function getShown(code) {
-	return _.get(shownRounds.get(code), "rounds", []).slice();
-}
-
-export function saveShown(code, rounds) {
-	shownRounds.set(code, {rounds: rounds});
 }
 
 // ---- 訊號不好也能投票 ----
-// 鎖定時先記在自己的手機，馬上就能亮號碼，再送到伺服器；送不出去就等有訊號再補送
+// 投票時先記在自己的手機，馬上就能亮號碼，再送到伺服器；送不出去就等有訊號再補送
 
 // 還沒送到的票：{pin, number, votes: {第幾輪: 投給幾號}}
 const pending = createStore("wkap.pending");
@@ -247,17 +235,19 @@ function lastState(code) {
 function serverRoom(code) {
 	const send = (action, pin, number, more) =>
 		call(code + "/" + action, Object.assign({pin: pin, number: number, token: getToken()}, more));
+	const opened = [];
 	return {
-		// 有連線才有暱稱；大家都鎖定後，也看得到誰投給誰
+		// 有連線才有暱稱；也讀得到誰投給誰
 		hasRecords: true,
 		// 按過「讀取投票結果」的那幾輪
-		opened: [],
+		opened: opened,
 		votes: async (pin, number) => {
 			try {
 				if (!(await flushVotes())) {
 					throw new Error("offline");
 				}
-				const state = await send("votes", pin, number);
+				// read 是還沒投完也要先看的那幾輪
+				const state = await send("votes", pin, number, {read: opened});
 				lastStates.set(code, {state: state});
 				return withPending(code, state, number, false);
 			} catch (e) {
@@ -267,7 +257,7 @@ function serverRoom(code) {
 				return withPending(code, lastState(code), number, true);
 			}
 		},
-		// 先記在手機就算鎖定，不用等網路
+		// 先記在手機就算投了，不用等網路
 		vote: async (pin, number, round, target) => {
 			const votes = Object.assign({}, _.get(pending.get(code), "votes"), {[round]: target});
 			pending.set(code, {pin: pin, number: number, votes: votes});
