@@ -13,6 +13,7 @@ const MIN_PLAYERS = 6;
 const MAX_PLAYERS = 15;
 const KEEP_MS = 24 * 60 * 60 * 1000;
 const MAX_WRONG_PINS = 20; // 同一個網路每分鐘可以打錯幾次
+const MAX_NAME = 6; // 暱稱最多幾個字
 const ID_CHARS = "abcdefghijkmnpqrstuvwxyz23456789";
 const ID_PATTERN = /^[a-z0-9]{9}[6-9a-f]$/;
 const TOKEN_PATTERN = /^[0-9a-f]{32}$/;
@@ -54,6 +55,14 @@ function isValidDeck(cards) {
 		cards.every((card) => ROLES.includes(card))
 	);
 }
+
+// 暱稱會顯示在別人的手機上，去掉看不見的控制字元再截短
+function cleanName(name) {
+	const text = typeof name === "string" ? name.replace(/\p{C}/gu, "").replace(/\s+/g, " ").trim() : "";
+	return Array.from(text).slice(0, MAX_NAME).join("").trim();
+}
+
+const listNames = (game) => game.seats.map((seat) => (seat && seat.name) || "");
 
 const isSeatNumber = (game, number) => Number.isInteger(number) && number >= 1 && number <= game.seats.length;
 
@@ -160,7 +169,11 @@ export class Game extends DurableObject {
 				if (mine >= 0) {
 					game.seats[mine] = null;
 				}
-				game.seats[index] = {token: body.token, viewed: false};
+				game.seats[index] = {token: body.token, viewed: false, name: cleanName(body.name)};
+				await this.ctx.storage.put("game", game);
+			} else if (!game.seats[index].viewed && (game.seats[index].name || "") !== cleanName(body.name)) {
+				// 看牌前回來重新入座，可以改暱稱
+				game.seats[index].name = cleanName(body.name);
 				await this.ctx.storage.put("game", game);
 			}
 			return [200, {viewed: game.seats[index].viewed, roles: [...new Set(game.cards)].sort()}];
@@ -186,7 +199,7 @@ export class Game extends DurableObject {
 					return error;
 				}
 			}
-			return [200, showRounds(game, (round) => ({mine: round.votes[mine]}))];
+			return [200, {...showRounds(game, (round) => ({mine: round.votes[mine]})), names: listNames(game)}];
 		}
 		return [404, {error: "bad"}];
 	}
@@ -267,14 +280,17 @@ export class Game extends DurableObject {
 			return this.handleHostVotes(game, action, body);
 		}
 		if (action === "roles") {
-			return [200, {roles: game.cards}];
+			return [200, {roles: game.cards, names: listNames(game)}];
 		}
 		if (action === "release" && game.seats[body.number - 1]) {
 			game.seats[body.number - 1] = null;
 			await this.ctx.storage.put("game", game);
 		}
 		// 0 空位、1 已入座、2 已看牌
-		return [200, {seats: game.seats.map((seat) => (seat ? (seat.viewed ? 2 : 1) : 0))}];
+		return [
+			200,
+			{seats: game.seats.map((seat) => (seat ? (seat.viewed ? 2 : 1) : 0)), names: listNames(game)},
+		];
 	}
 }
 

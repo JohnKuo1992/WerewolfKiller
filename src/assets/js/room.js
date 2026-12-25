@@ -15,6 +15,9 @@ import {countPlayers, dealGame, openGame, getViewed, saveViewed} from "@/assets/
 
 const ROOM_CODE = /^[a-z0-9]{9}[6-9a-f]$/;
 const TOKEN_KEY = "wkap.token";
+const NAME_KEY = "wkap.name";
+// 暱稱最多幾個字，跟伺服器一樣
+export const MAX_NAME = 6;
 const VOTES_KEY = "wkap.votes";
 const TIMEOUT = 8000;
 // 座位登記伺服器的網址，編譯時用 SEAT_SERVER 指定；沒指定就用同一個網站
@@ -80,19 +83,21 @@ export function createLocalGame(countOfRole, lastPin) {
 	return dealGame(countOfRole, lastPin);
 }
 
-export async function getSeats(game) {
-	return (await call(game.code + "/host", {hostKey: game.hostKey})).seats;
+// seats 每個座位的狀況：0 空位、1 已入座、2 已看牌；names 每個座位的暱稱，沒填是空字串
+export function getSeats(game) {
+	return call(game.code + "/host", {hostKey: game.hostKey});
 }
 
-export async function releaseSeat(game, number) {
-	return (await call(game.code + "/release", {hostKey: game.hostKey, number: number})).seats;
+export function releaseSeat(game, number) {
+	return call(game.code + "/release", {hostKey: game.hostKey, number: number});
 }
 
 export async function getAllRoles(game) {
 	if (!game.hostKey) {
-		return openGame(game.code, game.pin) || [];
+		return {roles: openGame(game.code, game.pin) || [], names: []};
 	}
-	return (await call(game.code + "/roles", {hostKey: game.hostKey})).roles.map(roleByCode);
+	const data = await call(game.code + "/roles", {hostKey: game.hostKey});
+	return {roles: data.roles.map(roleByCode), names: data.names};
 }
 
 // 投票：action 是 ballots 看誰鎖定了、publish 公布、unlock 解鎖、revote 重投、sheriff 設警長
@@ -102,18 +107,35 @@ export function hostVotes(game, action, data) {
 
 // ---- 玩家 ----
 
+// 這支手機上次填的暱稱
+export function getName() {
+	try {
+		return localStorage.getItem(NAME_KEY) || "";
+	} catch (e) {
+		return "";
+	}
+}
+
+export function saveName(name) {
+	try {
+		localStorage.setItem(NAME_KEY, name);
+	} catch (e) {
+		// 存不了就下次再填
+	}
+}
+
 function serverRoom(code) {
 	const send = (action, pin, number, more) =>
 		call(code + "/" + action, Object.assign({pin: pin, number: number, token: getToken()}, more));
 	return {
-		// 主持人公布後，看得到大家投給誰
+		// 有連線才有暱稱；主持人公布後，也看得到大家投給誰
 		hasRecords: true,
 		votes: (pin, number) => send("votes", pin, number),
 		vote: (pin, number, round, target) => send("vote", pin, number, {round: round, target: target}),
 		playerNum: parseInt(code.slice(-1), 16),
 		enter: (pin) => send("enter", pin),
-		claim: async (pin, number) => {
-			const data = await send("claim", pin, number);
+		claim: async (pin, number, name) => {
+			const data = await send("claim", pin, number, {name: name});
 			return {viewed: data.viewed, roles: data.roles.map(roleByCode)};
 		},
 		card: async (pin, number) => roleByCode((await send("card", pin, number)).role),
@@ -156,7 +178,7 @@ function localVotes(code) {
 			rounds.push({id: next, closed: false, count: 0, mine: null});
 		}
 	});
-	return {rounds: rounds, sheriff: 0};
+	return {rounds: rounds, sheriff: 0, names: []};
 }
 
 function localRoom(code) {

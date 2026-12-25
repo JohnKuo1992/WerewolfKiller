@@ -5,11 +5,14 @@
 			<template v-if="state">
 				<round-tabs :state="state" :round="round" :done="lockedRounds" done-text="你已經投過" @choose="choose"></round-tabs>
 				<!-- 自己固定在正下方，其他人順時針排，跟坐在桌邊看到的一樣 -->
-				<div class="deal-table vote">
+				<div class="deal-table vote" :class="{named: hasNames, many: playerNum > 12}">
 					<div class="deal-table-center" aria-live="polite">
 						<span>{{ target === 0 ? "這一輪" : "投給" }}</span>
 						<b>{{ target === null ? "？" : target === 0 ? "棄" : target }}</b>
-						<span>{{ target === 0 ? "票" : "號" }}</span>
+						<span v-if="target === 0">票</span>
+						<span v-else class="deal-table-name" :class="{long: nameOf(target).length > 4}">{{
+							nameOf(target) && `（${nameOf(target)}）`
+						}}</span>
 					</div>
 					<button
 						v-for="i in playerNum"
@@ -17,12 +20,12 @@
 						type="button"
 						:style="seatStyle(i)"
 						:class="{me: i == number, sheriff: i == state.sheriff}"
-						:aria-label="`${i} 號${i == number ? '，你' : ''}${i == state.sheriff ? '，警長' : ''}`"
+						:aria-label="`${i} 號${nameOf(i) && `，${nameOf(i)}`}${i == number ? '，你' : ''}${i == state.sheriff ? '，警長' : ''}`"
 						:aria-pressed="String(i === target)"
 						:disabled="isFixed"
 						@click="target = i"
 					>
-						{{ i }}
+						{{ i }}<span v-if="i != number && nameOf(i)" class="deal-seat-name" aria-hidden="true">{{ nameOf(i) }}</span>
 					</button>
 				</div>
 				<div class="deal-vote-me" aria-hidden="true">你</div>
@@ -51,7 +54,7 @@
 
 		<confirm-dialog
 			v-if="asking == 'lock'"
-			:title="`${name}，${target === 0 ? '棄票' : `投給 ${target} 號`}？`"
+			:title="question"
 			ok-text="鎖定"
 			cancel-text="再想一下"
 			@ok="lock"
@@ -120,6 +123,16 @@ export default {
 		isFixed: function() {
 			return this.mine !== null || this.current.closed || this.isBusy;
 		},
+		hasNames: function() {
+			return _.some(this.state.names);
+		},
+		question: function() {
+			if (this.target === 0) {
+				return `${this.name}，棄票？`;
+			}
+			var player = this.nameOf(this.target);
+			return `${this.name}，投給 ${this.target} 號${player && `\n（${player}）`}？`;
+		},
 		lockedRounds: function() {
 			return this.state.rounds.filter((round) => round.mine !== null).map((round) => round.id);
 		},
@@ -132,6 +145,10 @@ export default {
 		document.removeEventListener("visibilitychange", this.loadWhenShown);
 	},
 	methods: {
+		// 沒填暱稱就是空字串
+		nameOf: function(i) {
+			return (this.state.names || [])[i - 1] || "";
+		},
 		seatStyle: function(i) {
 			var angle = ((i - this.number) / this.playerNum) * 2 * Math.PI;
 			return {

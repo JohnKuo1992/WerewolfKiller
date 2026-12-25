@@ -37,7 +37,20 @@
 			<div v-if="taken.length > 0 && viewed == 0" class="deal-legend">
 				<span><i class="seated"></i>可以選</span><span><i class="taken"></i>已經有人坐</span>
 			</div>
-			<div class="deal-actions">
+			<div ref="actions" class="deal-actions join">
+				<!-- 看過牌就固定了。不用 maxlength，否則注音打到一半會被截斷 -->
+				<label v-if="room.hasRecords && viewed == 0" class="deal-name-input" :class="{filled: name != ''}">
+					<span>你的暱稱</span>
+					<input
+						v-model="name"
+						type="text"
+						placeholder="不填也可以"
+						autocomplete="off"
+						enterkeyhint="done"
+						@keydown.enter="finishName"
+					/>
+					<small v-if="name != ''">{{ nameLength }} / {{ maxName }}</small>
+				</label>
 				<button type="submit" class="deal-btn" :disabled="!pin || number == 0 || isBusy">
 					{{ isBusy ? "入座中…" : "入座" }}
 				</button>
@@ -149,7 +162,7 @@ import playerNotes from "@/components/deal/playerNotes.vue";
 import pinPad from "@/components/deal/pinPad.vue";
 import {roleCard} from "@/assets/js/const.js";
 import {campOf, firstLine} from "@/assets/js/roles.js";
-import {joinRoom, getViewed, saveViewed} from "@/assets/js/room.js";
+import {joinRoom, getName, saveName, getViewed, saveViewed, MAX_NAME} from "@/assets/js/room.js";
 
 export default {
 	components: {pageMenu, roleIntro, confirmDialog, pinPad, playerVote, playerNotes},
@@ -167,6 +180,9 @@ export default {
 			taken: [],
 			viewed: viewed,
 			number: viewed,
+			// 同一支手機會記住上次的暱稱
+			name: getName(),
+			maxName: MAX_NAME,
 			// 檢查過的 PIN 碼，還沒輸入對就是空的
 			pin: "",
 			isPadOpen: true,
@@ -184,6 +200,9 @@ export default {
 		};
 	},
 	computed: {
+		nameLength: function() {
+			return Array.from(this.name).length;
+		},
 		padTitle: function() {
 			if (this.padProblem) {
 				return this.padProblem == "pin" ? "PIN 碼不符" : "試太多次了";
@@ -198,6 +217,13 @@ export default {
 				return this.viewed > 0 ? "忘記身份可以再按住看一次" : "等主持人宣布後再看牌";
 			}
 			return this.isLooking ? "放開手指，牌就蓋回去" : "翻牌中…";
+		},
+	},
+	watch: {
+		name: function() {
+			if (this.nameLength > MAX_NAME) {
+				this.name = Array.from(this.name).slice(0, MAX_NAME).join("");
+			}
 		},
 	},
 	created: function() {
@@ -270,6 +296,15 @@ export default {
 				return;
 			}
 			this.number = i;
+			// 螢幕放不下時，滑到暱稱和入座
+			this.$refs.actions.scrollIntoView({block: "nearest", behavior: "smooth"});
+		},
+		// 按鍵盤的完成只收起鍵盤，不要直接入座；選字中的 Enter 不算
+		finishName: function(event) {
+			if (!event.isComposing) {
+				event.preventDefault();
+				event.target.blur();
+			}
 		},
 		openPad: function(problem) {
 			this.padProblem = problem;
@@ -358,9 +393,13 @@ export default {
 			}
 			var number = this.number;
 			var pin = this.pin;
+			var name = this.name.trim();
+			if (this.viewed == 0) {
+				saveName(name);
+			}
 			this.isBusy = true;
 			try {
-				var data = await this.room.claim(pin, number);
+				var data = await this.room.claim(pin, number, name);
 				if (pin != this.pin) {
 					return;
 				}

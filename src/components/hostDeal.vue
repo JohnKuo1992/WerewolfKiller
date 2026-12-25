@@ -94,6 +94,7 @@
 			v-if="roles.length > 0"
 			:game="game"
 			:roles="roles"
+			:names="names"
 			@death="saveDeath"
 			@vote="isVoting = true"
 			@close="roles = []"
@@ -129,6 +130,7 @@ export default {
 		return {
 			game: game,
 			seats: this.emptySeats(game),
+			names: [],
 			seatText: ["空位", "已入座", "已看牌"],
 			seatClass: ["empty", "seated", "viewed"],
 			seatError: "",
@@ -193,11 +195,11 @@ export default {
 				return;
 			}
 			try {
-				var seats = await getSeats(game);
+				var data = await getSeats(game);
 				if (game != this.game) {
 					return;
 				}
-				this.setSeats(seats);
+				this.setSeats(data);
 				this.seatError = "";
 			} catch (e) {
 				if (game != this.game) {
@@ -211,9 +213,10 @@ export default {
 			}
 			this.planNext();
 		},
-		setSeats: function(seats) {
-			if (!_.isEqual(seats, this.seats)) {
-				this.seats = seats;
+		setSeats: function(data) {
+			this.names = data.names;
+			if (!_.isEqual(data.seats, this.seats)) {
+				this.seats = data.seats;
 				this.lastChange = Date.now();
 			}
 		},
@@ -233,9 +236,9 @@ export default {
 			var game = this.game;
 			this.releasing = 0;
 			try {
-				var seats = await releaseSeat(game, number);
+				var data = await releaseSeat(game, number);
 				if (game == this.game) {
-					this.setSeats(seats);
+					this.setSeats(data);
 					this.refresh();
 				}
 			} catch (e) {
@@ -267,6 +270,7 @@ export default {
 			this.game = game;
 			saveHostGame(game);
 			this.seats = this.emptySeats(game);
+			this.names = [];
 			this.seatError = "";
 			this.refresh();
 			this.isCopied = false;
@@ -275,7 +279,9 @@ export default {
 		showRoles: async function() {
 			this.confirming = "";
 			try {
-				this.roles = await getAllRoles(this.game);
+				var data = await getAllRoles(this.game);
+				this.names = data.names;
+				this.roles = data.roles;
 			} catch (e) {
 				this.confirming = "offline";
 			}

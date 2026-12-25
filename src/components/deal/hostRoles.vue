@@ -18,6 +18,9 @@
 						<b>{{ index + 1 }}</b>
 						<span class="deal-role-name">
 							<span :class="roleCard[roleID].position">{{ roleCard[roleID].text }}</span>
+							<span v-if="names[index]" class="deal-role-player" :class="{long: names[index].length > 4}">{{
+								names[index]
+							}}</span>
 							<span v-if="deaths[index + 1]" class="deal-role-death">
 								<span>第 {{ deaths[index + 1].day }} 天{{ deaths[index + 1].cause ? "・" : "" }}</span
 								><span v-if="deaths[index + 1].cause">{{ shortCause(deaths[index + 1].cause) }}</span
@@ -81,6 +84,8 @@ export default {
 	props: {
 		game: {type: Object, required: true},
 		roles: {type: Array, required: true},
+		// 每個座位的暱稱，沒填是空字串
+		names: {type: Array, required: true},
 	},
 	data: function() {
 		return {
