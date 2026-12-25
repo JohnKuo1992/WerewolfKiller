@@ -48,13 +48,13 @@ function sortRounds(rounds) {
 }
 
 // 上方可以選的每一天：至少到第三日，之後跟著進度往後加。
-// 每一天是一組代號；選到的那一天，旁邊一定接著一格平票
-export function listDays(state, current) {
-	const ids = _.map(state.rounds, "id").concat(current);
+// 每一天是一組代號；選到的那一天才列出平票。visited 是這支手機打開過的，current 是正在看的
+export function listDays(state, visited, current) {
+	const ids = _.map(state.rounds, "id").concat(visited, current);
 	const lastDay = Math.min(30, Math.max(3, _.max(ids.map((id) => parseRound(id).day)) + 1));
 	return _.times(lastDay + 1, (day) => {
 		const times = ids.filter((id) => parseRound(id).day == day).map((id) => parseRound(id).times);
-		const last = day == parseRound(current).day ? Math.max(1, _.max(times)) : 0;
+		const last = day == parseRound(current).day ? _.max(times) : 0;
 		return _.times(last + 1, (n) => `${day}-${n}`);
 	});
 }

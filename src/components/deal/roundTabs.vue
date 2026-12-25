@@ -30,13 +30,20 @@ export default {
 		done: {type: Array, required: true},
 		doneText: {type: String, required: true},
 	},
+	data: function() {
+		return {visited: [this.round]};
+	},
 	computed: {
 		days: function() {
-			return listDays(this.state, this.round);
+			return listDays(this.state, this.visited, this.round);
 		},
 	},
 	watch: {
-		round: "showCurrent",
+		round: function(id) {
+			// 按過平票但還沒鎖定，切到別天再回來，那一格也還在
+			this.visited.push(id);
+			this.showCurrent();
+		},
 	},
 	mounted: function() {
 		this.showCurrent();
