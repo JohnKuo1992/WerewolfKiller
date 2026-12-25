@@ -94,24 +94,6 @@ export function winnerOf(round) {
 	return rows[0].target;
 }
 
-// 票數一樣高的那幾個號碼；沒有平票就是空的
-export function tiedOf(round) {
-	const rows = tally(round).filter((row) => row.target > 0);
-	const top = rows.filter((row) => row.voters.length == rows[0].voters.length);
-	return top.length > 1 ? _.map(top, "target") : [];
-}
-
-// 重投時只能選上一次平票的人；空的表示誰都可以選
-export function candidatesOf(state, id) {
-	const {day, times} = parseRound(id);
-	const last = times > 0 && _.find(state.rounds, {id: `${day}-${times - 1}`, closed: true});
-	return last ? tiedOf(last) : [];
-}
-
-export function numberList(numbers) {
-	return numbers.map((number) => number + " 號").join("、");
-}
-
 // 警長的星星圖案
 export const STAR =
 	"M12 1.500l3.200 6.900l7.500 .9l-5.500 5.100l1.500 7.400L12 18.100l-6.700 3.700l1.500 -7.400L1.300 9.300l7.500 -.9Z";
