@@ -2915,6 +2915,22 @@ small {
     color: var(--text);
 }
 
+.deal-pair.three {
+    gap: 8px;
+}
+
+.deal-page .deal-pair.three .deal-btn {
+    padding: 0 2px;
+    line-height: 1.25;
+    white-space: nowrap;
+}
+
+.deal-pair.three small {
+    display: block;
+    font-size: 13px;
+    font-weight: 400;
+}
+
 /* 現場記票：提示在圓圈上面，中間畫箭頭 */
 .deal-record-title {
     min-height: 40px;

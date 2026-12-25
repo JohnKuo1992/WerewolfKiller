@@ -42,13 +42,14 @@
 					}}</span>
 				</button>
 			</div>
-			<div class="deal-pair choose">
+			<div class="deal-pair choose three">
+				<button type="button" class="deal-btn dark strong" :disabled="isEmpty" @click="isClearing = true">{{ $t("清空此頁") }}</button>
 				<button type="button" class="deal-btn dark strong" :disabled="voter == 0" @click="record(0)">{{ $t("棄票") }}</button>
 				<button v-if="voter > 0 && votes[voter - 1] !== null" type="button" class="deal-btn dark strong" @click="record(null)">
 					{{ $t("清除這一票") }}
 				</button>
 				<button v-else type="button" class="deal-btn dark strong" :disabled="voter > 0 || isEmpty || !next" @click="choose(next)">
-					{{ $t("平票，加開一欄") }}
+					{{ $t("平票") }}<small>{{ $t("加開一欄") }}</small>
 				</button>
 			</div>
 			<div class="deal-records">
@@ -76,6 +77,15 @@
 				</button>
 			</div>
 		</div>
+		<confirm-dialog
+			v-if="isClearing"
+			:title="$t('確認清空{name}？', {name: roundName(round)})"
+			:text="$t('這一頁記的票會全部清掉，不能復原。\n其他天和筆記區不會變。')"
+			:ok-text="$t('確認清空')"
+			:cancel-text="$t('取消')"
+			@ok="clear"
+			@cancel="isClearing = false"
+		></confirm-dialog>
 		<memo-sheet v-if="isMemoOpen" :code="code" @close="isMemoOpen = false"></memo-sheet>
 	</div>
 </template>
@@ -84,11 +94,12 @@
 import * as _ from "lodash-es";
 import {t} from "@/assets/js/i18n.js";
 import overlay from "@/assets/js/overlay.js";
+import confirmDialog from "@/components/deal/confirmDialog.vue";
 import topBar from "@/components/deal/topBar.vue";
 import memoSheet from "@/components/deal/memoSheet.vue";
 import roundTabs from "@/components/deal/roundTabs.vue";
 import voteHistory from "@/components/deal/voteHistory.vue";
-import {COLORS, drawArrow, lastRound, nextTry, parseRound, seatLabel, tally} from "@/assets/js/voting.js";
+import {COLORS, drawArrow, lastRound, nextTry, parseRound, roundName, seatLabel, tally} from "@/assets/js/voting.js";
 import {getRecords, saveRecords} from "@/assets/js/room.js";
 
 const SIZE = {width: 350, height: 356};
@@ -98,7 +109,7 @@ const RING = {x: 130, y: 140};
 const targetsOf = (votes) => _.sortBy(_.uniq(votes.filter((vote) => vote > 0)));
 
 export default {
-	components: {topBar, memoSheet, roundTabs, voteHistory},
+	components: {confirmDialog, topBar, memoSheet, roundTabs, voteHistory},
 	mixins: [overlay],
 	emits: ["fail"],
 	props: {
@@ -123,6 +134,7 @@ export default {
 			targets: targetsOf(_.get(records[round], "votes", [])),
 			names: [],
 			isMemoOpen: false,
+			isClearing: false,
 		};
 	},
 	computed: {
@@ -194,6 +206,7 @@ export default {
 	},
 	methods: {
 		seatLabel: seatLabel,
+		roundName: roundName,
 		nameOf: function(i) {
 			return i == this.number ? t("你") : this.names[i - 1];
 		},
@@ -249,8 +262,17 @@ export default {
 			var votes = this.votes.slice();
 			votes[this.voter - 1] = target;
 			this.targets = _.intersection(_.union(this.targets, targetsOf(votes)), votes);
-			this.records = Object.assign({}, this.records, {[this.round]: {votes: votes}});
-			saveRecords(this.code, this.records);
+			this.save(Object.assign({}, this.records, {[this.round]: {votes: votes}}));
+		},
+		// 只清正在看的這一輪
+		clear: function() {
+			this.isClearing = false;
+			this.targets = [];
+			this.save(_.omit(this.records, this.round));
+		},
+		save: function(records) {
+			this.records = records;
+			saveRecords(this.code, records);
 			this.voter = 0;
 		},
 	},
