@@ -140,6 +140,7 @@ import dealFailed from "@/components/deal/dealFailed.vue";
 import localVote from "@/components/deal/localVote.vue";
 import noteAsk from "@/components/deal/noteAsk.vue";
 import modeAsk from "@/components/deal/modeAsk.vue";
+import {isSecondGame, prepareAds, showAdBreak} from "@/assets/js/ads.js";
 import {recommendedSetting, roleCard} from "@/assets/js/const.js";
 import {pageUrl, t} from "@/assets/js/i18n.js";
 import {countCamps} from "@/assets/js/roles.js";
@@ -182,6 +183,8 @@ export default {
 			mode: "",
 			isDealing: false,
 			isFailed: false,
+			// 這次發牌已經看過廣告，失敗重試時不用再看
+			hasSeenAd: false,
 			MIN_PLAYERS: MIN_PLAYERS,
 			MAX_PLAYERS: MAX_PLAYERS,
 			NOTE_CODE: NOTE_CODE,
@@ -238,6 +241,7 @@ export default {
 			this.$router.replace("/");
 		}
 		Object.assign(this, takeDraft());
+		prepareAds();
 	},
 	methods: {
 		pageUrl: pageUrl,
@@ -299,11 +303,16 @@ export default {
 		},
 		submit: async function(create) {
 			var board = {title: this.chosen.title, countOfRole: this.chosen.countOfRole};
+			var lastGame = getHostGame();
+			var ad = isSecondGame(lastGame) && !this.hasSeenAd ? showAdBreak() : null;
 			var game;
 			this.isFailed = false;
 			this.isDealing = true;
+			this.hasSeenAd = true;
 			try {
-				game = await create(board.countOfRole, _.get(getHostGame(), "pin", ""), this.mode);
+				game = await create(board.countOfRole, _.get(lastGame, "pin", ""), this.mode);
+				// 廣告的時候牌已經在背後發好
+				await ad;
 			} catch (e) {
 				this.isFailed = true;
 				return;
@@ -311,6 +320,7 @@ export default {
 				this.isDealing = false;
 			}
 			game.board = board;
+			game.dealtAt = Date.now();
 			saveHostGame(game);
 			// 重新發牌的這一頁不留在瀏覽紀錄，上一頁才不會回到這裡
 			this.$router[this.isAgain ? "replace" : "push"]("/host");

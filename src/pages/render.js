@@ -3,6 +3,7 @@
  * 每種語言一頁，例如 /guide/ 是繁體中文、/en/guide/ 是英文。
  */
 import * as _ from "lodash-es";
+import {AD_CLIENT, GUIDE_SLOT} from "@/assets/js/ads.js";
 import {EMAIL} from "@/assets/js/contact.js";
 import {roleCard} from "@/assets/js/const.js";
 import {getLanguage, LANGUAGES, pageUrl, t, useLanguage} from "@/assets/js/i18n.js";
@@ -34,6 +35,13 @@ function role(id) {
 // 有連結的句子：{link} 換成連結
 const withLink = (words, url, name) => `<p>${text(words).replace("{link}", link(url, name))}</p>`;
 
+// 還沒有廣告單元就不留位置
+const adBox = () =>
+	GUIDE_SLOT &&
+	`<aside class="deal-ad"><span>${text(t("廣告"))}</span>
+<ins class="adsbygoogle" data-ad-client="${AD_CLIENT}" data-ad-slot="${GUIDE_SLOT}" data-ad-format="rectangle" data-full-width-responsive="false"></ins>
+<script>(adsbygoogle=window.adsbygoogle||[]).push({})</script></aside>`;
+
 const PAGES = {
 	guide: () => ({
 		title: t("玩法和角色介紹"),
@@ -50,6 +58,7 @@ const PAGES = {
 				"</ol>"
 			),
 			section(t("怎樣算贏"), lines(t("好人：狼人全部出局。"), t("狼人：神職全部出局，或平民全部出局（屠邊）。"))),
+			adBox(),
 			section(t("角色介紹"), ..._.keys(roleCard).map(role)),
 		].join("\n"),
 	}),

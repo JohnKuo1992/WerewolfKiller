@@ -3618,3 +3618,24 @@ small {
 .deal-read p.deal-small {
     color: var(--muted);
 }
+
+/* 廣告跟上下的內容分開，才不會誤按 */
+.deal-ad {
+    margin: 14px 0;
+    text-align: center;
+}
+
+.deal-ad > span {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.deal-ad ins {
+    display: block;
+    min-height: 280px;
+}
+
+/* 沒有廣告可以放就不留空格 */
+.deal-ad:has(ins[data-ad-status="unfilled"]) {
+    display: none;
+}
