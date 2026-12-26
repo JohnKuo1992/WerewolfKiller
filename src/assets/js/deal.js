@@ -117,6 +117,27 @@ export function openGame(code, pin) {
 	return _.map(cards, (c) => _.findKey(roleCard, {urlShorthand: ROLE_CODES[c]}));
 }
 
+// 離開首頁去看說明時選到一半的人數和角色，回來時用一次就丟
+const DRAFT_KEY = "wkap.draft";
+
+export function saveDraft(draft) {
+	try {
+		sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+	} catch (e) {
+		// 存不了就從預設的開始
+	}
+}
+
+export function takeDraft() {
+	try {
+		const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY));
+		sessionStorage.removeItem(DRAFT_KEY);
+		return draft;
+	} catch (e) {
+		return null;
+	}
+}
+
 function load(key) {
 	try {
 		return JSON.parse(localStorage.getItem(key));

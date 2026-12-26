@@ -51,7 +51,8 @@
 
 <script>
 import overlay from "@/assets/js/overlay.js";
-import {DONATE_URL, EMAIL, listChannels} from "@/assets/js/author.js";
+import {DONATE_URL, listChannels} from "@/assets/js/author.js";
+import {EMAIL} from "@/assets/js/contact.js";
 
 export default {
 	mixins: [overlay],

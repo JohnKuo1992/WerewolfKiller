@@ -4,7 +4,6 @@ import lifeImg from "@/assets/img/channel-life.webp";
 import {t} from "@/assets/js/i18n.js";
 
 export const DONATE_URL = "https://buymeacoffee.com/gameboy1992";
-export const EMAIL = "gameboyforwork@gmail.com";
 // 用到時才翻譯，這時語言才確定
 export const listChannels = () => [
 	{type: t("生活類"), name: "GameBoy 生活存檔", url: "https://www.youtube.com/@GameBoy1992_sav", img: lifeImg},

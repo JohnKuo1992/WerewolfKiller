@@ -41,20 +41,25 @@ function guess() {
 }
 
 export async function loadLanguage() {
-	const wanted = LANGUAGES.some(({id}) => id == saved()) ? saved() : guess();
-	if (wanted != "zh-Hant") {
-		try {
-			words = (await import(`../lang/${wanted}.json`)).default;
-		} catch (e) {
-			// 下載不到就先用繁體中文
-			return;
-		}
+	try {
+		await useLanguage(LANGUAGES.some(({id}) => id == saved()) ? saved() : guess());
+	} catch (e) {
+		// 下載不到就先用繁體中文
 	}
-	language = wanted;
+}
+
+export async function useLanguage(id) {
+	words = id == "zh-Hant" ? {} : (await import(`../lang/${id}.json`)).default;
+	language = id;
 }
 
 export function getLanguage() {
 	return language;
+}
+
+// 獨立網頁的網址（src/pages/render.js），例如 /guide/、/en/guide/
+export function pageUrl(name, id = language) {
+	return (id == "zh-Hant" ? "" : "/" + id) + "/" + name + "/";
 }
 
 // 重新整理才會換，牌局和座位都還在

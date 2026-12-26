@@ -73,6 +73,10 @@
 					})
 				}}
 			</div>
+			<nav class="deal-more" @click="keepDraft">
+				<a :href="pageUrl('guide')">{{ $t("玩法和角色介紹") }}</a>
+				<a :href="pageUrl('privacy')">{{ $t("隱私權說明") }}</a>
+			</nav>
 
 			<div class="deal-actions">
 				<div v-if="problem" class="deal-warn" role="status">{{ problem }}</div>
@@ -137,10 +141,10 @@ import localVote from "@/components/deal/localVote.vue";
 import noteAsk from "@/components/deal/noteAsk.vue";
 import modeAsk from "@/components/deal/modeAsk.vue";
 import {recommendedSetting, roleCard} from "@/assets/js/const.js";
-import {t} from "@/assets/js/i18n.js";
+import {pageUrl, t} from "@/assets/js/i18n.js";
 import {countCamps} from "@/assets/js/roles.js";
 import {createRoom, createLocalGame, getNote, NOTE_CODE, startNote} from "@/assets/js/room.js";
-import {getHostGame, saveHostGame} from "@/assets/js/deal.js";
+import {getHostGame, saveDraft, saveHostGame, takeDraft} from "@/assets/js/deal.js";
 
 const MIN_PLAYERS = 6;
 const MAX_PLAYERS = 15;
@@ -233,8 +237,10 @@ export default {
 		if (this.isAgain && !this.last) {
 			this.$router.replace("/");
 		}
+		Object.assign(this, takeDraft());
 	},
 	methods: {
+		pageUrl: pageUrl,
 		// 補上平民，湊滿人數；放不下就是 null
 		fill: function(picks, num) {
 			var camps = countCamps(picks);
@@ -274,6 +280,9 @@ export default {
 		},
 		changeRole: function(id, num) {
 			this.picks[id] = num;
+		},
+		keepDraft: function() {
+			saveDraft({playerNum: this.playerNum, picks: this.picks, custom: this.custom});
 		},
 		askNote: function() {
 			this.note = getNote();
