@@ -273,6 +273,24 @@ export function saveRecords(code, rounds) {
 	records.set(code, {rounds: rounds});
 }
 
+// 首頁的「只使用筆記」：沒有房間，這支手機只留一份
+export const NOTE_CODE = "note";
+const notes = createStore("wkap.note");
+
+// 上次的筆記 {playerNum, rounds}；沒有記過任何東西就是 null
+export function getNote() {
+	const note = notes.get(NOTE_CODE);
+	const rounds = getRecords(NOTE_CODE);
+	return note && (!_.isEmpty(rounds) || getMemo(NOTE_CODE)) ? {playerNum: note.playerNum, rounds: rounds} : null;
+}
+
+// 開新的，上次的清掉
+export function startNote(playerNum) {
+	records.set(NOTE_CODE, null);
+	memos.set(NOTE_CODE, null);
+	notes.set(NOTE_CODE, {playerNum: playerNum});
+}
+
 function localRoom(code) {
 	const open = (pin) => {
 		const roles = openGame(code, pin);

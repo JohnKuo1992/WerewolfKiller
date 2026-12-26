@@ -46,11 +46,11 @@
 
 			<div class="deal-players">
 				<b>{{ $t("幾個人玩？") }}</b>
-				<button type="button" :aria-label="$t('減少人數')" :disabled="playerNum <= 6" @click="setPlayerNum(playerNum - 1)">
+				<button type="button" :aria-label="$t('減少人數')" :disabled="playerNum <= MIN_PLAYERS" @click="setPlayerNum(playerNum - 1)">
 					−
 				</button>
 				<span aria-live="polite">{{ playerNum }}</span>
-				<button type="button" :aria-label="$t('增加人數')" :disabled="playerNum >= 15" @click="setPlayerNum(playerNum + 1)">
+				<button type="button" :aria-label="$t('增加人數')" :disabled="playerNum >= MAX_PLAYERS" @click="setPlayerNum(playerNum + 1)">
 					+
 				</button>
 			</div>
@@ -77,9 +77,12 @@
 			<div class="deal-actions">
 				<div v-if="problem" class="deal-warn" role="status">{{ problem }}</div>
 				<div v-if="isAgain" class="deal-small center">{{ $t("發牌後會換新房號，所有玩家要重新掃碼") }}</div>
-				<button type="button" class="deal-btn" :disabled="isDealing || !isPlayable" @click="isAsking = true">
-					{{ isDealing ? $t("發牌中…") : $t("發牌") }}
-				</button>
+				<div class="deal-start">
+					<button v-if="!isAgain" type="button" class="deal-btn dark" @click="askNote">{{ $t("只使用筆記") }}</button>
+					<button type="button" class="deal-btn" :disabled="isDealing || !isPlayable" @click="isAsking = true">
+						{{ isDealing ? $t("發牌中…") : $t("發牌") }}
+					</button>
+				</div>
 				<button v-if="last" type="button" class="deal-link" @click="goBack">
 					{{ $t("不重發，回到房號 {pin}", {pin: last.pin}) }}
 				</button>
@@ -87,6 +90,24 @@
 		</div>
 		<page-menu></page-menu>
 		<mode-ask v-if="isAsking" :last="isAgain ? last.mode || 'online' : ''" @choose="chooseMode" @cancel="isAsking = false"></mode-ask>
+		<note-ask
+			v-if="isAskingNote"
+			:last="note"
+			:player-num="playerNum"
+			:min="MIN_PLAYERS"
+			:max="MAX_PLAYERS"
+			@continue="openNote"
+			@start="startNote"
+			@cancel="isAskingNote = false"
+		></note-ask>
+		<local-vote
+			v-if="isNoting"
+			:room="{playerNum: note.playerNum, hasSeats: false}"
+			:code="NOTE_CODE"
+			pin=""
+			:number="0"
+			@close="isNoting = false"
+		></local-vote>
 		<deal-failed
 			v-if="isFailed"
 			:is-online="mode == 'online'"
@@ -112,19 +133,24 @@ import pageMenu from "@/components/deal/pageMenu.vue";
 import presetSheet from "@/components/deal/presetSheet.vue";
 import roleBoard from "@/components/deal/roleBoard.vue";
 import dealFailed from "@/components/deal/dealFailed.vue";
+import localVote from "@/components/deal/localVote.vue";
+import noteAsk from "@/components/deal/noteAsk.vue";
 import modeAsk from "@/components/deal/modeAsk.vue";
 import {recommendedSetting, roleCard} from "@/assets/js/const.js";
 import {t} from "@/assets/js/i18n.js";
 import {countCamps} from "@/assets/js/roles.js";
-import {createRoom, createLocalGame} from "@/assets/js/room.js";
+import {createRoom, createLocalGame, getNote, NOTE_CODE, startNote} from "@/assets/js/room.js";
 import {getHostGame, saveHostGame} from "@/assets/js/deal.js";
+
+const MIN_PLAYERS = 6;
+const MAX_PLAYERS = 15;
 
 const isSameRoles = (a, b) => _.isEqual(_.pickBy(a, (num) => num > 0), _.pickBy(b, (num) => num > 0));
 // 每個角色有幾個；平民不放進來，由剩下的名額算出
 const toPicks = (countOfRole) => _.mapValues(_.omit(roleCard, "villagers"), (role) => countOfRole[role.id] || 0);
 
 export default {
-	components: {pageMenu, presetSheet, roleBoard, dealFailed, modeAsk},
+	components: {pageMenu, presetSheet, roleBoard, dealFailed, modeAsk, noteAsk, localVote},
 	props: {
 		// 從 QR code 頁按了重新發牌
 		isAgain: {type: Boolean, default: false},
@@ -152,6 +178,13 @@ export default {
 			mode: "",
 			isDealing: false,
 			isFailed: false,
+			MIN_PLAYERS: MIN_PLAYERS,
+			MAX_PLAYERS: MAX_PLAYERS,
+			NOTE_CODE: NOTE_CODE,
+			// 只使用筆記：先問人數，再打開記票頁
+			note: null,
+			isAskingNote: false,
+			isNoting: false,
 		};
 	},
 	computed: {
@@ -241,6 +274,19 @@ export default {
 		},
 		changeRole: function(id, num) {
 			this.picks[id] = num;
+		},
+		askNote: function() {
+			this.note = getNote();
+			this.isAskingNote = true;
+		},
+		startNote: function(num) {
+			startNote(num);
+			this.note = {playerNum: num};
+			this.openNote();
+		},
+		openNote: function() {
+			this.isAskingNote = false;
+			this.isNoting = true;
 		},
 		submit: async function(create) {
 			var board = {title: this.chosen.title, countOfRole: this.chosen.countOfRole};

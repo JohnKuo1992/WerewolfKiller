@@ -445,5 +445,13 @@
  "連線投票功能": "Online voting",
  "（遠端會議也能一起玩）": "(Play together on video calls too)",
  "常用組合": "Common role sets",
- "{n} 人常用組合": "Common sets for {n} players"
+ "{n} 人常用組合": "Common sets for {n} players",
+ "只使用筆記": "Notes only",
+ "開始筆記": "Start notes",
+ "接著上次的筆記嗎？": "Continue your last notes?",
+ "接著記": "Continue",
+ "開新的筆記": "New notes",
+ "上次的會清掉": "Clears the last ones",
+ "{n} 人・記到{day}": "{n} players · up to {day}",
+ "記票・筆記區": "Vote log · Notes"
 }

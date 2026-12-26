@@ -3,7 +3,7 @@
 	<div class="deal-overlay">
 		<div class="deal-content vote" :class="{'with-memo': isMemoOpen}">
 			<div class="deal-vote-top">
-				<top-bar :title="$t('現場記票')" @back="close"></top-bar>
+				<top-bar :title="number > 0 ? $t('現場記票') : $t('記票・筆記區')" @back="close"></top-bar>
 				<round-tabs :state="{rounds: rounds}" :round="round" :done="[]" done-text="" @choose="choose"></round-tabs>
 			</div>
 
@@ -19,7 +19,7 @@
 				<!-- 還沒記任何票時才浮動 -->
 				<h2 v-else :class="{float: isEmpty}">{{ $t("先點玩家") }}</h2>
 			</div>
-			<!-- 自己在正下方，其他人順時針排 -->
+			<!-- 自己在正下方，其他人順時針排；不知道自己幾號時 1 號在最上面 -->
 			<div class="deal-ring" :class="{many: isMany}">
 				<svg aria-hidden="true" :viewBox="`0 0 ${size.width} ${size.height}`">
 					<g v-for="line in lines" :key="line.from" class="line" :opacity="voter == 0 || line.isHot ? 1 : 0.25">
@@ -110,6 +110,7 @@ export default {
 		// 哪一場，記票和筆記用
 		code: {type: String, required: true},
 		pin: {type: String, required: true},
+		// 自己的號碼；只使用筆記時不知道，是 0
 		number: {type: Number, required: true},
 	},
 	data: function() {
@@ -201,7 +202,8 @@ export default {
 			return nameFor(this.names, i, this.number);
 		},
 		place: function(i) {
-			var angle = ((i - this.number) / this.playerNum) * 2 * Math.PI;
+			var bottom = this.number || 1 + this.playerNum / 2;
+			var angle = ((i - bottom) / this.playerNum) * 2 * Math.PI;
 			return {x: SIZE.width / 2 - Math.sin(angle) * RING.x, y: SIZE.height / 2 + Math.cos(angle) * RING.y};
 		},
 		seatStyle: function(i) {
