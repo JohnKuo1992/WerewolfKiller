@@ -443,5 +443,13 @@
  "如果你覺得好用的話，\n歡迎請我喝杯咖啡，\n我會繼續把它做得更好。": "If you find this useful,\nyou can buy me a coffee.\nI'll keep making it better.",
  "前往贊助": "Support",
  "會打開 Buy Me a Coffee，最低1美元就可贊助": "Opens Buy Me a Coffee, from US$1",
- "點擊可以釋放座位（若有玩家點錯）": "Tap to free a seat picked by mistake"
+ "點擊可以釋放座位（若有玩家點錯）": "Tap to free a seat picked by mistake",
+ "（原 wkap.fun）": "(formerly wkap.fun)",
+ "QR code 自動發牌": "Deal cards by QR code",
+ "（沒帶到牌也能玩）": "(No deck needed)",
+ "簡易記票功能": "Easy vote log",
+ "（讓你輕鬆 Carry）": "(Carry your team with ease)",
+ "主持人輔助筆記": "Host helper notes",
+ "（新手也能輕鬆主持）": "(Easy even for first-time hosts)",
+ "最近更新時間：{date}": "Last updated: {date}"
 }

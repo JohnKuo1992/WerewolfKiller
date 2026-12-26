@@ -313,8 +313,70 @@ small {
     line-height: 1.1;
 }
 
-.deal-hero div {
+.deal-hero h1 + div {
     margin-top: 6px;
+}
+
+/* 標題字型大小每種語言不同，固定高度，下面的網址才不會疊到月亮 */
+.deal-hero h1 {
+    min-height: 53px;
+    display: flex;
+    align-items: flex-end;
+}
+
+.deal-site {
+    margin-top: 5px;
+}
+
+.deal-site small {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.deal-site b {
+    font-size: 17px;
+}
+
+.deal-old-site {
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.deal-old-site:lang(zh),
+.deal-old-site:lang(ja) {
+    margin-left: -7px;
+}
+
+/* 首頁的特色和更新時間 */
+.deal-features {
+    padding-bottom: 12px;
+    border-bottom: 1px solid #7d4a48;
+    display: grid;
+    gap: 12px;
+}
+
+.deal-features > div:not(.deal-small) {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.deal-features b {
+    font-size: 17px;
+    line-height: 1.35;
+}
+
+.deal-features svg {
+    flex: none;
+    fill: none;
+    stroke: var(--moon);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.deal-features > .deal-small {
+    text-align: right;
 }
 
 .deal-players {

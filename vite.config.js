@@ -14,6 +14,10 @@ export default defineConfig({
 		alias: {"@": fileURLToPath(new URL("./src", import.meta.url))},
 	},
 	define: {
+		// 首頁的「最近更新時間」，用台灣時間
+		"import.meta.env.BUILD_DATE": JSON.stringify(
+			new Intl.DateTimeFormat("en-CA", {timeZone: "Asia/Taipei"}).format(new Date()).replace(/-/g, "/")
+		),
 		// 座位登記伺服器的網址，例如 SEAT_SERVER=http://localhost:8799 npm run build；沒指定就用同一個網站
 		"import.meta.env.SEAT_SERVER": JSON.stringify(process.env.SEAT_SERVER || ""),
 	},

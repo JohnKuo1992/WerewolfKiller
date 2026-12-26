@@ -25,8 +25,24 @@
 					<path fill="#f4d77a" d="M164 182h11v13h-11zM224 187h9v10h-9z" />
 				</svg>
 				<h1>{{ $t("狼人殺") }}</h1>
-				<div>{{ $t("輔助程式") }}<br />WerewolfCards.com</div>
+				<div>{{ $t("輔助程式") }}</div>
+				<div class="deal-site"><small>https://</small> <b>WerewolfCards.com</b></div>
+				<div class="deal-old-site">{{ $t("（原 wkap.fun）") }}</div>
 			</header>
+
+			<section v-if="!isAgain" class="deal-features">
+				<div v-for="[name, note] in features" :key="name">
+					<svg aria-hidden="true" width="26" height="26" viewBox="0 0 26 26">
+						<circle cx="13" cy="13" r="11" />
+						<path d="M8 13l4 4l7-8" />
+					</svg>
+					<div>
+						<b>{{ $t(name) }}</b>
+						<div class="deal-small">{{ $t(note) }}</div>
+					</div>
+				</div>
+				<div class="deal-small">{{ $t("最近更新時間：{date}", {date: buildDate}) }}</div>
+			</section>
 
 			<div class="deal-players">
 				<b>{{ $t("幾個人玩？") }}</b>
@@ -116,6 +132,13 @@ export default {
 		return {
 			// 上一場，不是重新發牌就是 null
 			last: last,
+			features: [
+				["QR code 自動發牌", "（沒帶到牌也能玩）"],
+				["簡易記票功能", "（讓你輕鬆 Carry）"],
+				["主持人輔助筆記", "（新手也能輕鬆主持）"],
+			],
+			// 打包那天的日期，每次更新網站會自動變
+			buildDate: import.meta.env.BUILD_DATE,
 			playerNum: setup.playerNum,
 			// 自己挑的組合；沒有就是 null
 			custom: setup.custom,
