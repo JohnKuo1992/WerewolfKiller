@@ -67,12 +67,12 @@
 				<button type="button" class="deal-btn" :disabled="isDealing" @click="isAsking = true">
 					{{ isDealing ? $t("發牌中…") : $t("發牌") }}
 				</button>
-				<button v-if="isAgain" type="button" class="deal-link" @click="goBack">
+				<button v-if="last" type="button" class="deal-link" @click="goBack">
 					{{ $t("不重發，回到房號 {pin}", {pin: last.pin}) }}
 				</button>
 			</div>
 		</div>
-		<page-menu :game-roles="gameRoles"></page-menu>
+		<page-menu></page-menu>
 		<mode-ask v-if="isAsking" :last="isAgain ? last.mode || 'online' : ''" @choose="chooseMode" @cancel="isAsking = false"></mode-ask>
 		<deal-failed
 			v-if="isFailed"
@@ -135,9 +135,6 @@ export default {
 		},
 		chosen: function() {
 			return this.choices[this.chosenIndex];
-		},
-		gameRoles: function() {
-			return _.keys(_.pickBy(this.chosen.countOfRole, (num) => num > 0));
 		},
 	},
 	created: function() {

@@ -360,9 +360,13 @@ small {
     opacity: 0.4;
 }
 
+/* 往下滑也一直在右上角，外圈深色才不會跟後面的卡片混在一起 */
 .deal-page .deal-menu-btn {
-    position: absolute;
-    top: 8px;
+    position: fixed;
+    z-index: 3;
+    top: calc(8px + env(safe-area-inset-top));
+    background: var(--seat);
+    box-shadow: 0 0 0 3px var(--bg);
     right: max(8px, calc(50% - 232px));
     display: flex;
     align-items: center;
@@ -1038,12 +1042,17 @@ small {
 .deal-seats-head {
     min-height: 24px;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
 }
 
 .deal-seats-head b {
     font-size: 18px;
+}
+
+.deal-seats-head .deal-small {
+    width: 100%;
 }
 
 .deal-page .deal-seats-head .deal-link {
@@ -2322,8 +2331,7 @@ small {
     font-size: 24px;
 }
 
-.deal-page .deal-sheet > button,
-.deal-page .deal-sheet > a {
+.deal-page .deal-sheet > button {
     min-height: 60px;
     padding: 0 20px;
     border-top: 1px solid var(--seat);
@@ -2579,7 +2587,7 @@ small {
     }
 }
 
-/* 標題第二行的暱稱、贊助 */
+/* 標題第二行的暱稱 */
 .deal-dialog-name {
     display: block;
     font-family: var(--sans);
@@ -2596,16 +2604,111 @@ small {
     line-height: 1.6;
 }
 
-.deal-donate {
-    display: block;
-    color: inherit;
-    text-align: center;
+.deal-page a.deal-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
     text-decoration: none;
 }
 
-.deal-donate img {
-    max-width: 200px;
-    border-radius: 12px;
+.deal-donate-cup {
+    font-size: 48px;
+    line-height: 1;
+}
+
+/* 關於作者 */
+.deal-content.deal-about {
+    gap: 20px;
+}
+
+.deal-about .deal-title {
+    margin-right: 56px;
+    text-align: center;
+}
+
+.deal-about-me {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    text-align: center;
+    text-wrap: balance;
+}
+
+.deal-about-me > div:first-child {
+    display: flex;
+}
+
+.deal-about-me img {
+    width: 100px;
+    height: 100px;
+    border: 3px solid var(--bg);
+    border-radius: 50%;
+}
+
+.deal-about-me img + img {
+    margin-left: -18px;
+}
+
+.deal-about-me b {
+    font-size: 24px;
+}
+
+.deal-about section {
+    display: grid;
+    gap: 10px;
+}
+
+.deal-about h2 {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--moon);
+}
+
+.deal-about p {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.65;
+    white-space: pre-line;
+}
+
+.deal-about p b {
+    display: block;
+}
+
+.deal-about p a {
+    display: block;
+    width: fit-content;
+    color: var(--moon);
+    text-underline-offset: 4px;
+}
+
+.deal-channel {
+    min-height: 60px;
+    padding: 6px 16px;
+    border-radius: 16px;
+    background: var(--panel);
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    text-decoration: none;
+}
+
+.deal-channel > span {
+    flex: 1;
+    display: grid;
+}
+
+.deal-channel b {
+    font-size: 17px;
+}
+
+.deal-channel svg {
+    flex: none;
+}
+
+.deal-channel svg:last-child {
+    color: var(--moon);
 }
 
 /* 角色介紹 */

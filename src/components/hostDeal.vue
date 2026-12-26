@@ -15,7 +15,7 @@
 				<div class="deal-seats-head">
 					<b>{{ $t("已入座 {n} / {total}", {n: seatedCount, total: seats.length}) }}</b>
 					<button v-if="isPaused" type="button" class="deal-link" @click="refresh">{{ $t("更新座位") }}</button>
-					<span v-else class="deal-small">{{ $t("點號碼可以釋放座位") }}</span>
+					<span v-else class="deal-small">{{ $t("點擊可以釋放座位（若有玩家點錯）") }}</span>
 				</div>
 				<div class="deal-seat-grid">
 					<div v-for="(state, index) in seats" :key="index">
@@ -50,7 +50,7 @@
 				<button type="button" class="deal-link" @click="$router.push('/again')">{{ $t("重新發牌") }}</button>
 			</div>
 		</div>
-		<page-menu v-if="game" :game-roles="gameRoles"></page-menu>
+		<page-menu v-if="game"></page-menu>
 
 		<confirm-dialog
 			v-if="confirming == 'roles'"
@@ -140,9 +140,6 @@ export default {
 	computed: {
 		seatedCount: function() {
 			return _.reject(this.seats, (state) => state == 0).length;
-		},
-		gameRoles: function() {
-			return _.keys(_.pickBy(this.game.board.countOfRole, (num) => num > 0));
 		},
 		summary: function() {
 			var camps = countCamps(this.game.board.countOfRole);

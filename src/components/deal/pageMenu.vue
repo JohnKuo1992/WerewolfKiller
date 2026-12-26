@@ -8,41 +8,35 @@
 		<div v-if="isOpen" class="deal-mask bottom" @click.self="isOpen = false">
 			<div class="deal-sheet" role="dialog" aria-modal="true" :aria-label="$t('選單')">
 				<h2>{{ $t("選單") }}</h2>
-				<button type="button" @click="choose('isShowIntro')">{{ $t("角色介紹") }}</button>
 				<button v-if="$route.path != '/'" type="button" @click="$router.push('/')">{{ $t("回首頁重新開局") }}</button>
 				<button type="button" @click="choose('isShowLanguage')">
 					{{ $t("語言") }}<template v-if="language != 'en'"> Language</template><span class="deal-small">{{ languageName }}</span>
 				</button>
+				<button type="button" @click="choose('isShowAbout')">{{ $t("關於作者") }}</button>
 				<button type="button" @click="choose('isShowDonateModal')">{{ $t("贊助支持") }}</button>
-				<a href="https://www.facebook.com/wkap.fun" target="_blank" rel="noopener" @click="isOpen = false">
-					{{ $t("Facebook 粉絲專頁") }}
-				</a>
 				<div class="deal-sheet-close">
 					<button type="button" class="deal-btn dark" @click="isOpen = false">{{ $t("關閉") }}</button>
 				</div>
 			</div>
 		</div>
-		<role-intro v-if="isShowIntro" :game-roles="gameRoles" @close="isShowIntro = false"></role-intro>
+		<about-author v-if="isShowAbout" @close="isShowAbout = false"></about-author>
 		<donate-dialog v-if="isShowDonateModal" @close="isShowDonateModal = false"></donate-dialog>
 		<language-picker v-if="isShowLanguage" @close="isShowLanguage = false"></language-picker>
 	</div>
 </template>
 
 <script>
-import roleIntro from "@/components/deal/roleIntro.vue";
+import aboutAuthor from "@/components/deal/aboutAuthor.vue";
 import donateDialog from "@/components/deal/donateDialog.vue";
 import languagePicker from "@/components/deal/languagePicker.vue";
 import {getLanguage, LANGUAGES} from "@/assets/js/i18n.js";
 
 export default {
-	components: {roleIntro, donateDialog, languagePicker},
-	props: {
-		gameRoles: {type: Array, default: () => []},
-	},
+	components: {aboutAuthor, donateDialog, languagePicker},
 	data: function() {
 		return {
 			isOpen: false,
-			isShowIntro: false,
+			isShowAbout: false,
 			isShowDonateModal: false,
 			isShowLanguage: false,
 			language: getLanguage(),

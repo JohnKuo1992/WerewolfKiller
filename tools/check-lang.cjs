@@ -50,6 +50,9 @@ for (const file of listFiles(ROOT)) {
 }
 keys.delete("零一二三四五六七八九十");
 keys.delete("十");
+// 頻道名稱不翻譯
+keys.delete("GameBoy 生活存檔");
+keys.delete("GameBoy 玩想完的");
 
 if (process.argv.indexOf("--keys") >= 0) {
 	console.log(JSON.stringify(Array.from(keys), null, 1));
