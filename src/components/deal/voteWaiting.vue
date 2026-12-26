@@ -2,7 +2,7 @@
 	<!-- 投完之後：看還有誰沒投，等主持人完成這一輪 -->
 	<div class="deal-waiting">
 		<div class="deal-waiting-title" role="status">
-			<h2 v-if="waiting.length > 0">{{ $t("等待其餘玩家投票中") }}<span aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></h2>
+			<h2 v-if="waiting.length > 0">{{ $t("等待其餘玩家投票中") }}<span class="deal-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></h2>
 			<h2 v-else>{{ $t("大家都投完了") }}</h2>
 			<div>{{ note || (waiting.length > 0 ? $t("主持人完成此次投票後，就會看到結果") : $t("等主持人完成此次投票，就會看到結果")) }}</div>
 		</div>

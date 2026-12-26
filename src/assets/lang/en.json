@@ -280,7 +280,6 @@
  "{n} 人": "1 player|{n} players",
  "掃碼入座": "Scan to join",
  "加入本場遊戲的 QR code": "QR code to join this game",
- "已入座 {n} / {total}": "Seated {n} / {total}",
  "更新座位": "Update seats",
  "這一場沒有登記座位": "This game has no seats registered",
  "已複製連結": "Link copied",
@@ -491,5 +490,7 @@
  "返回主持人介面": "Back to host page",
  "此次投票已完成": "Vote ended",
  "大家都看得到結果": "Everyone can see the result",
- "裡面看得到全部身份，\n只有主持人能看。\n如果你也下場玩，請不要打開。": "It shows every role. Only the host may look.\nDon't open it if you are also playing."
+ "裡面看得到全部身份，\n只有主持人能看。\n如果你也下場玩，請不要打開。": "It shows every role. Only the host may look.\nDon't open it if you are also playing.",
+ "等待大家入座": "Waiting for players",
+ "大家都入座了": "Everyone is seated"
 }

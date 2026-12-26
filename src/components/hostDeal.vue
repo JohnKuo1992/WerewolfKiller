@@ -13,11 +13,16 @@
 			</div>
 			<section v-if="game.hostKey" class="deal-seats">
 				<div class="deal-seats-head">
-					<b>{{ $t("已入座 {n} / {total}", {n: seatedCount, total: seats.length}) }}</b>
+					<b v-if="seatedCount < seats.length"
+						>{{ $t("等待大家入座") }}<span v-if="!isPaused" class="deal-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></b
+					>
+					<b v-else>{{ $t("大家都入座了") }}</b>
+					<b>{{ seatedCount }} / {{ seats.length }}</b>
 					<button v-if="isPaused" type="button" class="deal-link" @click="refresh">{{ $t("更新座位") }}</button>
 					<span v-else class="deal-small">{{ $t("點擊可以釋放座位（若有玩家點錯）") }}</span>
 				</div>
-				<div class="deal-seat-grid">
+				<!-- 還沒入座的號碼，外框有一段亮的繞著跑 -->
+				<div class="deal-seat-grid" :class="{waiting: !isPaused}">
 					<div v-for="(state, index) in seats" :key="index">
 						<button
 							type="button"

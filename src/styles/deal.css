@@ -1246,6 +1246,11 @@ small {
     padding: 0;
 }
 
+.deal-seats-head b + b + .deal-link {
+    width: 100%;
+    text-align: left;
+}
+
 .deal-seat-grid {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -1290,6 +1295,33 @@ small {
     box-shadow: inset 0 0 0 2px #a06360;
     background: none;
     color: var(--muted);
+}
+
+.deal-seat-grid.waiting .empty {
+    position: relative;
+}
+
+.deal-seat-grid.waiting .empty::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(rgba(217, 138, 132, 0) 35%, #d98a84);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+    animation: deal-seat-spin 2.4s linear infinite;
+}
+
+@keyframes deal-seat-spin {
+    to {
+        transform: rotate(1turn);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .deal-seat-grid.waiting .empty::before {
+        display: none;
+    }
 }
 
 .deal-page .deal-seat-grid .seated,
@@ -3309,16 +3341,16 @@ small {
     position: absolute;
 }
 
-.deal-waiting-title i {
+.deal-dots i {
     font-style: normal;
     animation: deal-dot-1 2s steps(1, end) infinite;
 }
 
-.deal-waiting-title i:nth-child(2) {
+.deal-dots i:nth-child(2) {
     animation-name: deal-dot-2;
 }
 
-.deal-waiting-title i:nth-child(3) {
+.deal-dots i:nth-child(3) {
     animation-name: deal-dot-3;
 }
 
@@ -3502,7 +3534,7 @@ small {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .deal-waiting-title i,
+    .deal-dots i,
     .deal-tie.lit span,
     .deal-record-title h2.float {
         animation: none;
