@@ -3470,14 +3470,6 @@ small {
     }
 }
 
-.deal-opened {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    color: var(--moon);
-}
-
 @media (max-height: 790px) {
     .deal-ring {
         max-width: 316px;
@@ -3638,4 +3630,116 @@ small {
 /* 沒有廣告可以放就不留空格 */
 .deal-ad:has(ins[data-ad-status="unfilled"]) {
     display: none;
+}
+
+/* 主持人介面、投票操作區最下面固定的兩格 */
+.deal-dock {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    flex: none;
+    margin: auto -20px 0;
+    background: var(--bg);
+}
+
+.deal-dock-top {
+    padding: 10px 20px 12px;
+}
+
+.deal-dock-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+}
+
+.deal-page .deal-dock-bar > * {
+    min-height: 64px;
+    padding: 6px 8px;
+    padding-bottom: calc(6px + env(safe-area-inset-bottom));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: var(--seat);
+    font-size: min(18px, 4.6vw);
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.deal-page .deal-dock-bar > :focus-visible {
+    outline-offset: -4px;
+}
+
+.deal-dock-bar svg {
+    flex: none;
+    fill: none;
+    stroke: var(--moon);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.deal-dock-bar path.fill {
+    fill: var(--moon);
+    stroke: none;
+}
+
+.deal-dock-bar small {
+    display: block;
+    font-size: 14px;
+}
+
+.deal-page .deal-dock-bar .main,
+.deal-page .deal-dock-bar .glow {
+    background: var(--moon);
+    color: var(--ink);
+}
+
+.deal-page .deal-dock-bar .main:disabled {
+    background: var(--panel);
+    color: var(--muted);
+    opacity: 0.6;
+}
+
+.deal-page .deal-dock-bar .done {
+    background: var(--panel);
+    color: var(--moon);
+}
+
+.deal-dock-bar .done small {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--muted);
+}
+
+.deal-dock-bar .glow {
+    animation: deal-dock-glow 1.6s ease-in-out infinite;
+}
+
+.deal-dock-bar .glow svg {
+    stroke: currentColor;
+}
+
+@keyframes deal-dock-glow {
+    0%,
+    100% {
+        box-shadow: 0 0 0 rgba(244, 215, 122, 0);
+    }
+
+    50% {
+        box-shadow: 0 0 26px rgba(244, 215, 122, 0.75);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .deal-dock-bar .glow {
+        animation: none;
+    }
+}
+
+/* 手機橫放，高度不夠就不固定 */
+@media (max-height: 440px) {
+    .deal-dock {
+        position: static;
+    }
 }

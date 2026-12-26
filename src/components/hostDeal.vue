@@ -42,10 +42,7 @@
 			</section>
 			<div v-else class="deal-small center">{{ $t("這一場沒有登記座位") }}</div>
 			<div class="deal-actions two">
-				<button type="button" class="deal-btn secondary" :class="{wide: !canVote(game)}" @click="confirming = 'roles'">
-					{{ $t("主持人看身份") }}
-				</button>
-				<button v-if="canVote(game)" type="button" class="deal-btn secondary" @click="isVoting = true">{{ $t("投票") }}</button>
+				<button type="button" class="deal-btn secondary wide" @click="confirming = 'roles'">{{ $t("進入主持人介面") }}</button>
 				<button type="button" class="deal-link" @click="share">{{ isCopied ? $t("已複製連結") : $t("分享連結") }}</button>
 				<button type="button" class="deal-link" @click="$router.push('/again')">{{ $t("重新發牌") }}</button>
 			</div>
@@ -54,8 +51,8 @@
 
 		<confirm-dialog
 			v-if="confirming == 'roles'"
-			:title="$t('要看全部身份嗎？')"
-			:text="$t('只有主持人能看。\n如果你也下場玩，請不要打開。')"
+			:title="$t('要進入主持人介面嗎？')"
+			:text="$t('裡面看得到全部身份，\n只有主持人能看。\n如果你也下場玩，請不要打開。')"
 			:ok-text="$t('我是主持人')"
 			:cancel-text="$t('取消')"
 			@ok="showRoles"
@@ -87,6 +84,9 @@
 			:game="game"
 			:roles="roles"
 			:names="names"
+			:votes="votes"
+			:is-voting="isVoting"
+			@votes="votes = $event"
 			@death="saveDeath"
 			@vote="isVoting = true"
 			@close="roles = []"
@@ -95,6 +95,7 @@
 			v-if="isVoting"
 			:game="game"
 			:player-num="seats.length"
+			@votes="votes = $event"
 			@out="saveDeath($event.number, {day: $event.day, cause: $event.cause})"
 			@close="isVoting = false"
 		></host-vote>
@@ -134,6 +135,8 @@ export default {
 			confirming: "",
 			roles: [],
 			isVoting: false,
+			// 最近一次看到的投票狀況，主持人介面和投票操作區共用
+			votes: null,
 			isCopied: false,
 		};
 	},

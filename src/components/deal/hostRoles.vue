@@ -1,8 +1,8 @@
 <template>
 	<div class="deal-overlay">
 		<!-- 展開讀稿時上半是名單、下半是讀稿，各自滑動 -->
-		<div class="deal-content host-roles" :class="{reading: isReading}">
-			<top-bar :title="$t('全部身份')" @back="close"></top-bar>
+		<div class="deal-content host-roles" :class="{reading: isReading}" @click="wake">
+			<top-bar :title="$t('主持人介面')" @back="close"></top-bar>
 			<div class="deal-host-list">
 				<div class="deal-note center">{{ $t("本場房號 {pin}・請避開其他玩家", {pin: game.pin}) }}</div>
 				<div class="center" role="status">
@@ -47,7 +47,30 @@
 				@choose="chooseTab"
 				@close="isReading = false"
 			></host-script>
-			<button type="button" class="deal-fold" :aria-expanded="String(isReading)" @click="toggleScript">
+			<div v-if="canVote(game)" class="deal-dock">
+				<div class="deal-dock-bar">
+					<button type="button" :aria-expanded="String(isReading)" @click="toggleScript">
+						<svg aria-hidden="true" width="17" height="14" viewBox="0 0 20 17">
+							<path class="fill" :d="isReading ? 'M2 3h16l-8 11z' : 'M2 14h16L10 3z'" />
+						</svg>
+						<span>{{ $t("主持人參考讀稿") }}</span>
+					</button>
+					<!-- 有人投票就亮起來，完成那一輪才恢復 -->
+					<button type="button" :class="{glow: inProgress}" @click="$emit('vote')">
+						<span aria-live="polite"
+							>{{ $t("投票操作區")
+							}}<small v-if="inProgress">{{
+								$t("已投票 {n} / {total}", {
+									n: inProgress.locked.length,
+									total: inProgress.locked.length + inProgress.waiting.length,
+								})
+							}}</small></span
+						>
+						<svg aria-hidden="true" width="9" height="16" viewBox="0 0 9 16"><path d="M1.5 2l6 6l-6 6" /></svg>
+					</button>
+				</div>
+			</div>
+			<button v-else type="button" class="deal-fold" :aria-expanded="String(isReading)" @click="toggleScript">
 				<svg aria-hidden="true" width="20" height="17" viewBox="0 0 20 17">
 					<path :d="isReading ? 'M2 3h16l-8 11z' : 'M2 14h16L10 3z'" />
 				</svg>
@@ -79,17 +102,26 @@ import {roleCard} from "@/assets/js/const.js";
 import {campOf, countCamps} from "@/assets/js/roles.js";
 import {listCauses, shortCause} from "@/assets/js/hosting.js";
 import {saveHostGame} from "@/assets/js/deal.js";
-import {canVote} from "@/assets/js/room.js";
+import {canVote, hostVotes} from "@/assets/js/room.js";
+import {roundInProgress} from "@/assets/js/voting.js";
+
+const REFRESH_MS = 4000;
+// 這麼久都沒人投票、也沒碰手機，就先停
+const IDLE_MS = 60 * 60 * 1000;
 
 export default {
 	components: {topBar, deathSheet, hostScript},
 	mixins: [overlay],
-	emits: ["vote", "death"],
+	emits: ["vote", "votes", "death"],
 	props: {
 		game: {type: Object, required: true},
 		roles: {type: Array, required: true},
 		// 每個座位的暱稱，沒填是空字串
 		names: {type: Array, required: true},
+		// 投票狀況，還沒讀到是 null
+		votes: {type: Object, default: null},
+		// 投票操作區打開時由它更新
+		isVoting: {type: Boolean, default: false},
 	},
 	data: function() {
 		return {
@@ -109,6 +141,9 @@ export default {
 		tab: function() {
 			return this.game.scriptTab || 0;
 		},
+		inProgress: function() {
+			return roundInProgress(this.votes);
+		},
 		causes: function() {
 			return listCauses(this.roles);
 		},
@@ -123,7 +158,61 @@ export default {
 			});
 		},
 	},
+	watch: {
+		isVoting: function() {
+			this.watchVotes();
+		},
+	},
+	created: function() {
+		this.watchVotes();
+		document.addEventListener("visibilitychange", this.watchVotes);
+	},
+	beforeUnmount: function() {
+		this.isLeft = true;
+		clearTimeout(this.timer);
+		document.removeEventListener("visibilitychange", this.watchVotes);
+	},
 	methods: {
+		// 看有沒有人投票
+		watchVotes: function() {
+			this.lastChange = Date.now();
+			this.loadVotes();
+		},
+		loadVotes: async function() {
+			clearTimeout(this.timer);
+			// 重新開始時，還沒回來的那一次就不算
+			var order = (this.order = (this.order || 0) + 1);
+			if (!canVote(this.game) || this.isVoting || document.hidden || this.isLeft) {
+				return;
+			}
+			try {
+				var votes = await hostVotes(this.game, "ballots");
+				if (order != this.order || this.isLeft) {
+					return;
+				}
+				if (!_.isEqual(votes, this.votes)) {
+					this.lastChange = Date.now();
+					this.$emit("votes", votes);
+				}
+			} catch (e) {
+				if (order != this.order || this.isLeft || e.message == "gone") {
+					return;
+				}
+				// 連不上就等下一次
+			}
+			this.isIdle = Date.now() - this.lastChange > IDLE_MS;
+			if (!this.isIdle) {
+				this.timer = setTimeout(this.loadVotes, REFRESH_MS);
+			}
+		},
+		// 碰了手機就繼續
+		wake: function() {
+			this.lastChange = Date.now();
+			if (this.isIdle) {
+				this.isIdle = false;
+				this.loadVotes();
+			}
+		},
 		campOf: campOf,
 		shortCause: shortCause,
 		canVote: canVote,

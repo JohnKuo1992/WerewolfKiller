@@ -2,7 +2,7 @@
 	<div class="deal-overlay">
 		<div class="deal-content vote">
 			<div class="deal-vote-top">
-				<top-bar :title="$t('投票')" @back="close"></top-bar>
+				<top-bar :title="$t('投票操作區')" @back="close"></top-bar>
 				<round-tabs
 					v-if="state"
 					:state="state"
@@ -59,34 +59,39 @@
 					<b>{{ $t("等待玩家投票") }}</b>
 					<div class="deal-small">{{ $t("所有玩家的手機都換成平票投票了") }}</div>
 				</div>
-				<div v-if="current.count > 0" class="deal-actions">
-					<template v-if="!current.open">
-						<div class="deal-small center">
-							{{ waiting.length == 0 ? $t("大家都投票了，玩家現在還看不到結果") : $t("玩家現在還看不到結果") }}
-						</div>
-						<button type="button" class="deal-btn" @click="tryOpen">{{ $t("完成此次投票") }}</button>
-					</template>
-					<b v-else class="deal-opened" role="status">
-						<svg aria-hidden="true" width="14" height="12" viewBox="0 0 14 12">
-							<path d="M1 6l4 4l8-9" fill="none" stroke="currentColor" stroke-width="2.6" /></svg
-						>{{ $t("此次投票已完成，大家都看得到結果") }}
-					</b>
-					<!-- 平票隨時可以加開；真的平票時亮起來 -->
-					<div v-if="current.open" class="deal-tie" :class="{lit: isTied}">
-						<button v-if="next" type="button" class="deal-btn dark strong" @click="openTie"><span>{{ $t("平票，再投一次") }}</span></button>
-						<button v-if="winner > 0 && day == 0 && !state.sheriff" type="button" class="deal-btn dark strong" @click="setSheriff(winner)">
-							{{ $t("{n} 號當警長", {n: winner}) }}
-						</button>
-						<button v-if="winner > 0 && day > 0" type="button" class="deal-btn dark strong" :disabled="isRecorded" @click="recordOut">
-							{{ isRecorded ? $t("已記錄 {n} 號出局", {n: winner}) : $t("記錄 {n} 號出局", {n: winner}) }}
-						</button>
-					</div>
-				</div>
 			</template>
 			<template v-else>
 				<div class="deal-note center" role="status">{{ error || $t("讀取中…") }}</div>
 				<button v-if="error" type="button" class="deal-btn" @click="start">{{ $t("再試一次") }}</button>
 			</template>
+			<div class="deal-dock">
+				<div v-if="isWaitingHost" class="deal-dock-top deal-small center">
+					{{ waiting.length == 0 ? $t("大家都投票了，玩家現在還看不到結果") : $t("玩家現在還看不到結果") }}
+				</div>
+				<!-- 平票隨時可以加開；真的平票時亮起來 -->
+				<div v-else-if="isOpen" class="deal-dock-top deal-tie" :class="{lit: isTied}">
+					<button v-if="next" type="button" class="deal-btn dark strong" @click="openTie"><span>{{ $t("平票，再投一次") }}</span></button>
+					<button v-if="winner > 0 && day == 0 && !state.sheriff" type="button" class="deal-btn dark strong" @click="setSheriff(winner)">
+						{{ $t("{n} 號當警長", {n: winner}) }}
+					</button>
+					<button v-if="winner > 0 && day > 0" type="button" class="deal-btn dark strong" :disabled="isRecorded" @click="recordOut">
+						{{ isRecorded ? $t("已記錄 {n} 號出局", {n: winner}) : $t("記錄 {n} 號出局", {n: winner}) }}
+					</button>
+				</div>
+				<div class="deal-dock-bar">
+					<button type="button" @click="close">
+						<svg aria-hidden="true" width="9" height="16" viewBox="0 0 9 16"><path d="M7.5 2l-6 6l6 6" /></svg>
+						<span>{{ $t("返回主持人介面") }}</span>
+					</button>
+					<div v-if="isOpen" class="done" role="status">
+						<svg aria-hidden="true" width="16" height="14" viewBox="0 0 14 12"><path d="M1 6l4 4l8-9" /></svg>
+						<span>{{ $t("此次投票已完成") }}<small>{{ $t("大家都看得到結果") }}</small></span>
+					</div>
+					<button v-else type="button" class="main" :disabled="!isWaitingHost" @click="tryOpen">
+						<span>{{ $t("完成此次投票") }}</span>
+					</button>
+				</div>
+			</div>
 		</div>
 
 		<confirm-dialog
@@ -139,7 +144,7 @@ const IDLE_MS = 10 * 60 * 1000;
 export default {
 	components: {topBar, roundTabs, voteResult, confirmDialog, sheriffStar, sheriffPicker},
 	mixins: [overlay],
-	emits: ["out"],
+	emits: ["out", "votes"],
 	props: {
 		game: {type: Object, required: true},
 		playerNum: {type: Number, required: true},
@@ -181,6 +186,13 @@ export default {
 		// 還沒有人投的那一輪，伺服器還沒有紀錄，就只扣掉出局的人
 		waiting: function() {
 			return this.current.count > 0 ? this.current.waiting : _.difference(_.range(1, this.playerNum + 1), this.out);
+		},
+		// 有人投了、還沒完成
+		isWaitingHost: function() {
+			return this.current.count > 0 && !this.current.open;
+		},
+		isOpen: function() {
+			return this.current.count > 0 && this.current.open;
 		},
 		doneRounds: function() {
 			return this.state.rounds.filter((round) => round.closed || round.open).map((round) => round.id);
@@ -270,6 +282,7 @@ export default {
 						this.lastChange = Date.now();
 					}
 					this.state = state;
+					this.$emit("votes", state);
 					// 自己選過，或正在看的這一輪有人投了，就不換
 					if (!this.isChosen && this.current.count == 0) {
 						this.round = currentRound(state);

@@ -7,7 +7,7 @@ import {roleCard} from "@/assets/js/const.js";
  * roles 是每位玩家的角色（第 0 個是 1 號），deaths 是出局紀錄 {號碼: {day, cause}}。
  */
 
-// needs 是這一場要有哪些角色才會出現（其中一個就好）；short 顯示在全部身份的小格子裡
+// needs 是這一場要有哪些角色才會出現（其中一個就好）；short 顯示在主持人介面的小格子裡
 const CAUSES = {
 	wolves: {text: "狼人殺", short: "狼殺"},
 	witch: {text: "女巫毒", short: "毒殺", needs: ["witch"]},

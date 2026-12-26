@@ -110,6 +110,12 @@ export function currentRound(state, unread) {
 	return `${Math.min(30, parseRound(last.id).day + 1)}-0`;
 }
 
+// 有人投票、主持人還沒完成的那一輪（最後有人投的）；沒有就是 null
+export function roundInProgress(state) {
+	const last = _.last(sortRounds(_.filter(state && state.rounds, (round) => round.count > 0)));
+	return last && !last.open ? last : null;
+}
+
 // 投票結果，票多的在前面，同票時有 sheriff（警長）投的先：[{target, voters}]；target 是 0 表示棄票、-1 表示沒投（大家都投完才列）
 export function tally(round, sheriff) {
 	const voters = {};
