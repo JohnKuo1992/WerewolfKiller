@@ -379,10 +379,25 @@ async function handleRequest(request, env) {
 	return json(data, status);
 }
 
+// 舊網址：全部導到新網址，只有 /2020（2020 年的第一版，留作紀念）照舊由 GitHub Pages 提供
+const OLD_HOST = "wkap.fun";
+const NEW_HOME = "https://werewolfcards.com/";
+
+function openOldSite(request, url) {
+	if (/^\/2020(\/|$)/.test(url.pathname)) {
+		return fetch(request);
+	}
+	// 瀏覽器只記一小時，以後想改才改得動
+	return new Response(null, {status: 301, headers: {location: NEW_HOME + url.search, "cache-control": "max-age=3600"}});
+}
+
 export default {
 	async fetch(request, env) {
 		const url = new URL(request.url);
 		if (!url.pathname.startsWith("/api/")) {
+			if (url.hostname == OLD_HOST) {
+				return openOldSite(request, url);
+			}
 			// http 和 www 開頭的都導到主網址，座位才連得上，記錄也會存在同一個地方（# 後面的房號瀏覽器會自己帶過去）
 			if (url.protocol == "http:" || url.hostname.startsWith("www.")) {
 				return Response.redirect("https://" + url.hostname.replace(/^www\./, "") + url.pathname + url.search, 301);

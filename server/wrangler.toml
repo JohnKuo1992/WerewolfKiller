@@ -3,11 +3,11 @@ name = "wkap-seats"
 main = "src/index.js"
 compatibility_date = "2026-01-01"
 workers_dev = false
-# werewolfcards.com 整個網站都在這裡；wkap.fun 只接管 /api/ 開頭的網址，其他頁面照舊由 GitHub Pages 提供
+# werewolfcards.com 整個網站都在這裡；wkap.fun 導到新網址，只有 /2020 照舊由 GitHub Pages 提供
 routes = [
     { pattern = "werewolfcards.com", custom_domain = true },
     { pattern = "www.werewolfcards.com", custom_domain = true },
-    { pattern = "wkap.fun/api/*", zone_name = "wkap.fun" },
+    { pattern = "wkap.fun/*", zone_name = "wkap.fun" },
 ]
 
 # 部署前先打包網頁
