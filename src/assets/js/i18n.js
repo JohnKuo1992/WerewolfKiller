@@ -85,3 +85,8 @@ export function t(text, values = {}) {
 export function listText(list) {
 	return list.join(t("、"));
 }
+
+// 網站的完整名稱：中文連在一起，其他語言中間空一格
+export function siteName() {
+	return t("狼人殺") + (/^zh/.test(getLanguage()) ? "" : " ") + t("輔助程式");
+}

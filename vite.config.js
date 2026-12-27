@@ -6,7 +6,7 @@ import staticPages from "./tools/static-pages.js";
 
 /*
  * npm run dev 開發、npm run build 打包到 dist/。
- * public/ 裡的檔案（CNAME、離線用的 sw.js）會原封不動放到網站最上層。
+ * public/ 裡的檔案（CNAME、離線用的 sw.js、logo 圖示）會原封不動放到網站最上層。
  */
 export default defineConfig({
 	// 用相對路徑，放在首頁或 /preview/ 都能用

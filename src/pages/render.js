@@ -6,7 +6,7 @@ import * as _ from "lodash-es";
 import {AD_CLIENT, GUIDE_SLOT} from "@/assets/js/ads.js";
 import {EMAIL} from "@/assets/js/contact.js";
 import {roleCard} from "@/assets/js/const.js";
-import {getLanguage, LANGUAGES, pageUrl, t, useLanguage} from "@/assets/js/i18n.js";
+import {getLanguage, LANGUAGES, pageUrl, siteName, t, useLanguage} from "@/assets/js/i18n.js";
 import {campOf, listIntro} from "@/assets/js/roles.js";
 
 const SITE = "https://werewolfcards.com";
@@ -96,11 +96,15 @@ function layout(name, {title, description, body}) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>${text(title)} - ${text(t("狼人殺") + " " + t("輔助程式"))}</title>
+<title>${text(title)} - ${text(siteName())}</title>
 <meta name="description" content="${_.escape(description)}">
 <link rel="canonical" href="${SITE}${pageUrl(name)}">
 ${others.join("\n")}
 <meta name="theme-color" content="#3b0b0f">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="%CSS%">
 <style>@font-face{font-family:"WKAP Title";font-weight:900;font-display:swap;src:url(%FONT%)}</style>
 %ADS%

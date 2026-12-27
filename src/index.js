@@ -3,14 +3,14 @@ import {createApp} from "vue";
 import "@/styles/deal.css";
 import App from "@/App.vue";
 import router from "@/router/index.js";
-import {getLanguage, loadLanguage, t} from "@/assets/js/i18n.js";
+import {getLanguage, loadLanguage, siteName, t} from "@/assets/js/i18n.js";
 import {loadTitleFont} from "@/assets/js/titleFont.js";
 import {saveForOffline} from "@/assets/js/offline.js";
 
 async function start() {
 	await loadLanguage();
 	document.documentElement.lang = getLanguage();
-	document.title = t("狼人殺") + " " + t("輔助程式");
+	document.title = siteName();
 
 	const app = createApp(App);
 	app.config.globalProperties.$t = t;
