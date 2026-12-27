@@ -100,6 +100,14 @@ function layout(name, {title, description, body}) {
 <meta name="description" content="${_.escape(description)}">
 <link rel="canonical" href="${SITE}${pageUrl(name)}">
 ${others.join("\n")}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${_.escape(siteName())}">
+<meta property="og:title" content="${_.escape(title)}">
+<meta property="og:description" content="${_.escape(description)}">
+<meta property="og:image" content="${SITE}/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#3b0b0f">
 <link rel="icon" href="/favicon.ico?v=2" sizes="48x48">
 <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
