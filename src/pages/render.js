@@ -104,7 +104,7 @@ ${others.join("\n")}
 <meta property="og:site_name" content="${_.escape(siteName())}">
 <meta property="og:title" content="${_.escape(title)}">
 <meta property="og:description" content="${_.escape(description)}">
-<meta property="og:image" content="${SITE}/preview.png">
+<meta property="og:image" content="${SITE}/preview.png?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
