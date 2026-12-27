@@ -101,9 +101,9 @@ function layout(name, {title, description, body}) {
 <link rel="canonical" href="${SITE}${pageUrl(name)}">
 ${others.join("\n")}
 <meta name="theme-color" content="#3b0b0f">
-<link rel="icon" href="/favicon.ico" sizes="48x48">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/favicon.ico?v=2" sizes="48x48">
+<link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="%CSS%">
 <style>@font-face{font-family:"WKAP Title";font-weight:900;font-display:swap;src:url(%FONT%)}</style>
