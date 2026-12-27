@@ -2917,6 +2917,40 @@ small {
     display: block;
 }
 
+.deal-about .deal-timeline {
+    position: relative;
+    padding: 0 0 10px 28px;
+}
+
+.deal-timeline::before,
+.deal-timeline::after {
+    content: "";
+    position: absolute;
+}
+
+/* 接到下一個點；最後一段慢慢淡掉 */
+.deal-timeline::before {
+    top: 14px;
+    bottom: -24px;
+    left: 6px;
+    width: 2px;
+    background: var(--line);
+}
+
+.deal-timeline:last-child::before {
+    bottom: 0;
+    background: linear-gradient(var(--line) 55%, rgba(184, 117, 114, 0));
+}
+
+.deal-timeline::after {
+    top: 7px;
+    left: 0;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--moon);
+}
+
 .deal-about p a {
     display: block;
     width: fit-content;

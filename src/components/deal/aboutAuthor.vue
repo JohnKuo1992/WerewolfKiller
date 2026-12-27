@@ -11,14 +11,15 @@
 				<div>{{ $t("因為玩線上遊戲，取了 GameBoy 這個 ID") }}</div>
 			</div>
 			<section>
-				<h2>{{ $t("為什麼做這個") }}</h2>
-				<p>
+				<h2>{{ $t("簡介") }}</h2>
+				<!-- 時間線：黃點和往下的線 -->
+				<p class="deal-timeline">
 					<b>{{ $t("2020 年，疫情期間") }}</b>
 					{{ $t("為了讓喜歡玩狼人殺的朋友更方便，\n我做了這個簡單的網站\nwkap.fun（狼人殺輔助程式）第一版") }}
 				</p>
-				<p>
-					<b>{{ $t("2026 年底，AI 普及了") }}</b>
-					{{ $t("我把它重新優化\n以 werewolfcards.com 再次推出。") }}
+				<p class="deal-timeline">
+					<b>{{ $t("2026 年底，AI 普及後") }}</b>
+					{{ $t("重新優化上線\n以 werewolfcards.com 再次推出。") }}
 				</p>
 			</section>
 			<section>
