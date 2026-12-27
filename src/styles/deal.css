@@ -140,6 +140,7 @@ small {
 .deal-table-center h2,
 .deal-sheet h2,
 .deal-hero h1,
+.deal-hero-subtitle,
 .deal-card-face h1 {
     font-family: "WKAP Title", "Songti TC", serif;
     font-weight: 900;
@@ -291,11 +292,11 @@ small {
     position: relative;
     height: 210px;
     margin: 0 -20px 8px;
-    padding: 40px 20px 0;
+    padding: 30px 20px 0;
     overflow: hidden;
 }
 
-.deal-hero svg {
+.deal-hero > svg {
     position: absolute;
     top: 0;
     left: 0;
@@ -303,25 +304,33 @@ small {
     height: 100%;
 }
 
-.deal-hero h1,
 .deal-hero div {
     position: relative;
 }
 
+/* 標題字型大小每種語言不同，固定高度，下面的網址才不會疊到月亮 */
+.deal-hero-name {
+    height: 86px;
+    margin-left: -2px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.deal-hero-name svg {
+    flex: none;
+}
+
 .deal-hero h1 {
-    font-size: 48px;
+    font-size: 42px;
     line-height: 1.1;
 }
 
-.deal-hero h1 + div {
-    margin-top: 6px;
-}
-
-/* 標題字型大小每種語言不同，固定高度，下面的網址才不會疊到月亮 */
-.deal-hero h1 {
-    min-height: 53px;
-    display: flex;
-    align-items: flex-end;
+.deal-hero-subtitle {
+    margin-top: 4px;
+    font-size: 24px;
+    line-height: 1.1;
+    white-space: nowrap;
 }
 
 .deal-site {
@@ -2970,16 +2979,30 @@ small {
 
 /* 其他語言的字比較長：標題縮小才不會蓋到月亮，斷行盡量平均 */
 :root:lang(en) .deal-hero h1 {
-    font-size: 33px;
+    font-size: 27px;
 }
 
-:root:lang(th) .deal-hero h1 {
-    font-size: 26px;
-    line-height: 1.4;
+:root:lang(en) .deal-hero-subtitle {
+    font-size: 18px;
+}
+
+:root:lang(ja) .deal-hero-subtitle {
+    font-size: 22px;
 }
 
 :root:lang(ko) .deal-hero h1 {
-    font-size: 36px;
+    font-size: 34px;
+}
+
+:root:lang(th) .deal-hero h1 {
+    font-size: 23px;
+    line-height: 1.4;
+}
+
+:root:lang(th) .deal-hero-subtitle {
+    margin-top: 0;
+    font-size: 19px;
+    line-height: 1.4;
 }
 
 :root:lang(ko) .deal-page {

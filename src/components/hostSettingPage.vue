@@ -4,13 +4,13 @@
 			<header class="deal-hero">
 				<svg aria-hidden="true" viewBox="0 0 390 210" preserveAspectRatio="xMidYMax slice">
 					<rect x="-300" width="990" height="210" fill="#6b1419" />
-					<circle cx="264" cy="78" r="52" fill="#f4d77a" />
-					<circle cx="248" cy="64" r="9" fill="#e6c561" />
-					<circle cx="284" cy="90" r="13" fill="#e6c561" />
+					<circle cx="306" cy="105" r="28.8" fill="#f4d77a" />
+					<circle cx="297.2" cy="97.8" r="4.8" fill="#e6c561" />
+					<circle cx="316.4" cy="112.2" r="7.2" fill="#e6c561" />
 					<g fill="#fff">
-						<circle cx="40" cy="40" r="1.6" />
+						<circle cx="16" cy="22" r="1.6" />
 						<circle cx="120" cy="24" r="1.6" />
-						<circle cx="188" cy="58" r="1.6" />
+						<circle cx="256" cy="40" r="1.6" />
 						<circle cx="352" cy="82" r="1.6" />
 					</g>
 					<path
@@ -24,8 +24,25 @@
 					<path fill="#220508" d="M144 172L170 147L196 172H190V210H150V172ZM206 178L229 157L252 178H246V210H212V178Z" />
 					<path fill="#f4d77a" d="M164 182h11v13h-11zM224 187h9v10h-9z" />
 				</svg>
-				<h1>{{ $t("狼人殺") }}</h1>
-				<div>{{ $t("輔助程式") }}</div>
+				<div class="deal-hero-name">
+					<!-- 跟 public/icon.svg 同一個圖，改了要一起改 -->
+					<svg aria-hidden="true" width="86" height="86" viewBox="-5.5 -3.5 114 114">
+						<circle cx="51.5" cy="53.5" r="55" fill="#3b0b0f" />
+						<g transform="translate(5.15 5.35) scale(.9)">
+							<rect x="40" y="27" width="46" height="60" rx="8" fill="#8f363b" transform="rotate(16 63 57)" />
+							<g transform="translate(-3 5) rotate(-6 48 52) scale(.94)" stroke-linejoin="round">
+								<path d="M22 14L38 27H58L74 14V80a8 8 0 0 1-8 8H30a8 8 0 0 1-8-8Z" fill="#3b0b0f" stroke="#3b0b0f" stroke-width="10.4" />
+								<path d="M22 14L38 27H58L74 14V80a8 8 0 0 1-8 8H30a8 8 0 0 1-8-8Z" fill="none" stroke="#f4d77a" stroke-width="3.4" />
+								<path d="M27.5 46.5L46 56.5Q35.5 61.5 31.5 57Q28.5 53.5 27.5 46.5Z" fill="#f4d77a" stroke="#f4d77a" />
+								<path d="M68.5 46.5L50 56.5Q60.5 61.5 64.5 57Q67.5 53.5 68.5 46.5Z" fill="#8f363b" stroke="#8f363b" />
+							</g>
+						</g>
+					</svg>
+					<div>
+						<h1>{{ $t("狼人殺") }}</h1>
+						<div class="deal-hero-subtitle">{{ $t("輔助程式") }}</div>
+					</div>
+				</div>
 				<div class="deal-site"><small>https://</small> <b>WerewolfCards.com</b></div>
 				<div class="deal-old-site">{{ $t("（原 wkap.fun）") }}</div>
 			</header>
