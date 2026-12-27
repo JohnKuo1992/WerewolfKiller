@@ -3691,8 +3691,17 @@ small {
 
     /* 圓圈小，暱稱離角落近，轉圓圈的按鈕放低一點 */
     .deal-page .deal-line-btn.turn {
-        bottom: -10px;
+        bottom: 6px;
         height: 32px;
+    }
+
+    /* 跟下面那排按鈕也要隔開 */
+    .deal-record-head.named + .deal-ring-box {
+        padding-bottom: 20px;
+    }
+
+    .deal-record-head.named {
+        min-height: 50px;
     }
 
     .deal-record-title {
