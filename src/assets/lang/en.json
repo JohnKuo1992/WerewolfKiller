@@ -492,5 +492,11 @@
  "大家都看得到結果": "Everyone can see the result",
  "裡面看得到全部身份，\n只有主持人能看。\n如果你也下場玩，請不要打開。": "It shows every role. Only the host may look.\nDon't open it if you are also playing.",
  "等待大家入座": "Waiting for players",
- "大家都入座了": "Everyone is seated"
+ "大家都入座了": "Everyone is seated",
+ "暱稱": "Names",
+ "玩家暱稱": "Player names",
+ "完成": "Done",
+ "順時鐘轉一格": "Turn clockwise",
+ "逆時鐘轉一格": "Turn counterclockwise",
+ "不用全部填，最多 {n} 個字。\n只存在你的手機，其他人看不到": "Fill in only the ones you want, up to {n} characters.\nSaved only on your phone. No one else can see it"
 }

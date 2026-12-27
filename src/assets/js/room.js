@@ -291,6 +291,24 @@ export function startNote(playerNum) {
 	notes.set(NOTE_CODE, {playerNum: playerNum});
 }
 
+// 圓圈最下面是幾號，沒轉過是 0
+export function getNoteBottom() {
+	return _.get(notes.get(NOTE_CODE), "bottom", 0);
+}
+
+export function saveNoteBottom(bottom) {
+	notes.set(NOTE_CODE, Object.assign({}, notes.get(NOTE_CODE), {bottom: bottom}));
+}
+
+// 筆記裡每個號碼的暱稱，開新的筆記也留著，同一群朋友不用重填
+export function getNoteNames() {
+	return _.get(notes.get("names"), "names", []);
+}
+
+export function saveNoteNames(names) {
+	notes.set("names", {names: names});
+}
+
 function localRoom(code) {
 	const open = (pin) => {
 		const roles = openGame(code, pin);

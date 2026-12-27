@@ -3162,6 +3162,157 @@ small {
     color: var(--moon);
 }
 
+/* 只使用筆記：右邊放暱稱按鈕。左邊留一樣寬的空白，標題才會在正中間；標題太長就先吃掉空白 */
+.deal-record-head.named {
+    min-height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.deal-record-head.named::before {
+    content: "";
+    flex: 1 1 0;
+    max-width: 82px;
+}
+
+.deal-record-head.named .deal-record-title {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin: 0;
+    padding: 0 6px;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: center;
+    font-size: 14px;
+    line-height: 18px;
+    text-align: center;
+}
+
+.deal-record-head.named h2 {
+    line-height: 34px;
+}
+
+.deal-record-head.named h2:not(:last-child) {
+    font-size: 25px;
+}
+
+/* 只有外框的小按鈕：暱稱、轉圓圈 */
+.deal-page .deal-line-btn {
+    position: relative;
+    flex: none;
+    min-width: 82px;
+    height: 42px;
+    padding: 0 10px;
+    border-radius: 12px;
+    background: none;
+    box-shadow: inset 0 0 0 2px var(--line);
+    color: var(--line);
+    font-size: 16px;
+    font-weight: 700;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+}
+
+.deal-ring-box {
+    position: relative;
+    width: 100%;
+    max-width: 350px;
+    margin: 0 auto;
+}
+
+.deal-page .deal-line-btn.turn {
+    position: absolute;
+    left: 0;
+    bottom: 4px;
+    min-width: 0;
+    width: 40px;
+    height: 36px;
+    padding: 0;
+    border-radius: 10px;
+}
+
+.deal-page .deal-line-btn.turn.right {
+    left: auto;
+    right: 0;
+}
+
+.deal-line-btn.turn:not(.right) svg {
+    transform: scaleX(-1);
+}
+
+.deal-line-btn.turn path {
+    fill: currentColor;
+    stroke: currentColor;
+    stroke-linejoin: round;
+}
+
+/* 框框小，點得到的範圍大一圈 */
+.deal-line-btn.turn::after {
+    content: "";
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    bottom: -6px;
+    left: -6px;
+}
+
+/* 所有玩家的暱稱 */
+.deal-content.names > .deal-note {
+    white-space: pre-line;
+}
+
+.deal-names {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 12px 14px;
+}
+
+.deal-names label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.deal-names b {
+    flex: none;
+    width: 26px;
+    font-size: 20px;
+    text-align: center;
+    color: var(--moon);
+}
+
+.deal-names input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    height: 48px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 12px;
+    outline: 0;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1.5px #7d4a48;
+    font: inherit;
+    font-size: 17px;
+    color: var(--text);
+    /* 不要被下面的完成蓋住 */
+    scroll-margin: 20px 0 110px;
+}
+
+.deal-names input:focus {
+    box-shadow: inset 0 0 0 2px var(--moon);
+}
+
+.deal-names input::placeholder {
+    color: #c9a7a2;
+    opacity: 1;
+}
+
 .deal-ring {
     position: relative;
     width: 100%;
@@ -3322,6 +3473,14 @@ small {
     min-width: 34px;
     white-space: nowrap;
     color: var(--muted);
+}
+
+.deal-records.fit .target {
+    width: var(--name);
+}
+
+.deal-records.fit .target small {
+    max-width: none;
 }
 
 /* 結果卡片裡，清單接在圖下面 */
@@ -3530,6 +3689,12 @@ small {
         max-width: 316px;
     }
 
+    /* 圓圈小，暱稱離角落近，轉圓圈的按鈕放低一點 */
+    .deal-page .deal-line-btn.turn {
+        bottom: -10px;
+        height: 32px;
+    }
+
     .deal-record-title {
         margin: 0;
     }
@@ -3561,6 +3726,45 @@ small {
     .deal-tie.lit span,
     .deal-record-title h2.float {
         animation: none;
+    }
+}
+
+@media (max-width: 350px) {
+    .deal-page .deal-line-btn {
+        min-width: 72px;
+        padding: 0 7px;
+        font-size: 15px;
+    }
+
+    .deal-record-head.named h2 {
+        font-size: 23px;
+        line-height: 28px;
+    }
+
+    .deal-names {
+        column-gap: 8px;
+    }
+
+    .deal-names label {
+        gap: 4px;
+    }
+
+    .deal-names b {
+        width: 24px;
+    }
+
+    .deal-names input {
+        padding: 0 5px;
+        font-size: 16px;
+    }
+
+    /* 放不下很長的暱稱，就跟投票的人一樣換行 */
+    .deal-records.fit .target {
+        width: 52px;
+    }
+
+    .deal-records.fit .target small {
+        max-width: 54px;
     }
 }
 
