@@ -110,6 +110,7 @@ ${others.join("\n")}
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#3b0b0f">
 <link rel="icon" href="/favicon.ico?v=2" sizes="48x48">
+<link rel="icon" href="/favicon-192.png?v=2" type="image/png" sizes="192x192">
 <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -137,3 +138,11 @@ for (const {id} of LANGUAGES) {
 		files.push({language: id, fileName: pageUrl(name).slice(1) + "index.html", source: layout(name, PAGES[name]())});
 	}
 }
+
+// 給搜尋引擎的網頁清單：首頁，和每一頁的每種語言
+const urls = ["/", ...files.map(({fileName}) => "/" + fileName.replace(/index\.html$/, ""))];
+export const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.map((url) => `<url><loc>${SITE}${url}</loc></url>`).join("\n")}
+</urlset>
+`;

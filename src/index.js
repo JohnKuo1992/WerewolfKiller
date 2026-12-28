@@ -10,7 +10,9 @@ import {saveForOffline} from "@/assets/js/offline.js";
 async function start() {
 	await loadLanguage();
 	document.documentElement.lang = getLanguage();
-	document.title = siteName();
+	// 後面加上大家會搜尋的字；繁體中文的跟 index.html 一樣
+	const note = t("線上發牌、記票、投票，免下載");
+	document.title = siteName() + (/^zh/.test(getLanguage()) ? "\uff5c" : " | ") + note;
 
 	const app = createApp(App);
 	app.config.globalProperties.$t = t;

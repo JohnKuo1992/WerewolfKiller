@@ -28,6 +28,7 @@ export default function staticPages() {
 				logLevel: "warn",
 				resolve: {alias: config.resolve.alias},
 			});
+			this.emitFile({type: "asset", fileName: "sitemap.xml", source: module.sitemap});
 			const css = find(/^index\..*\.css$/);
 			module.files.forEach(({language, fileName, source}) => {
 				const font = find(new RegExp(`^${language}\\..*\\.woff2$`));
