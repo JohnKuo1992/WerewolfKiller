@@ -50,20 +50,22 @@ function readInfo(info, request) {
 		: null;
 }
 
-// 欄位順序固定，查的時候用 blob1～6、double1～3，要加就加在最後面
-function countEvent(env, name, info, {mode = "", place = "", players = 0, nth = 0, seconds = 0} = {}) {
+const EVENT_TABLE = `CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY, at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	name TEXT NOT NULL, mode TEXT, lang TEXT, source TEXT, country TEXT, place TEXT, players INTEGER, nth INTEGER, seconds INTEGER)`;
+const ADD_EVENT = `INSERT INTO events (name, mode, lang, source, country, place, players, nth, seconds)
+	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+
+// 在背景寫進資料庫，不用等；時間是 UTC。統計失敗不能影響遊戲
+function countEvent(env, ctx, name, info, {mode = "", place = "", players = 0, nth = 0, seconds = 0} = {}) {
 	if (!info || !env.EVENTS) {
 		return;
 	}
-	try {
-		env.EVENTS.writeDataPoint({
-			indexes: [name],
-			blobs: [name, mode, info.lang, info.source, info.country, place],
-			doubles: [players, nth, seconds],
-		});
-	} catch (e) {
-		// 統計失敗不能影響遊戲
-	}
+	const save = async () => {
+		const row = env.EVENTS.prepare(ADD_EVENT);
+		const values = [name, mode, info.lang, info.source, info.country, place, players, nth, seconds];
+		await env.EVENTS.batch([env.EVENTS.prepare(EVENT_TABLE), row.bind(...values)]);
+	};
+	ctx.waitUntil(save().catch((e) => console.error("event", e.message)));
 }
 
 function randomInt(max) {
@@ -185,7 +187,7 @@ export class Game extends DurableObject {
 		Object.assign(game, {info, nth, dealtAt: Date.now()});
 		await this.ctx.storage.put("game", game);
 		await this.ctx.storage.setAlarm(Date.now() + KEEP_MS);
-		countEvent(this.env, "deal", info, {mode, nth, players: cards.length});
+		countEvent(this.env, this.ctx, "deal", info, {mode, nth, players: cards.length});
 		return {pin, hostKey: game.hostKey};
 	}
 
@@ -193,7 +195,7 @@ export class Game extends DurableObject {
 	countFull(game) {
 		if (!game.isFull && game.seats.every(Boolean)) {
 			game.isFull = true;
-			countEvent(this.env, "full", game.info, {
+			countEvent(this.env, this.ctx, "full", game.info, {
 				mode: game.mode,
 				players: game.seats.length,
 				nth: game.nth,
@@ -348,7 +350,7 @@ export class Game extends DurableObject {
 		// 完成後才補投的票，玩家也會看到
 		if (action === "open" && round) {
 			if (!round.open) {
-				countEvent(this.env, "vote", game.info, {mode: game.mode, players: game.seats.length, nth: game.nth});
+				countEvent(this.env, this.ctx, "vote", game.info, {mode: game.mode, players: game.seats.length, nth: game.nth});
 			}
 			round.open = true;
 		}
@@ -397,7 +399,7 @@ export class Game extends DurableObject {
 	}
 }
 
-async function handleRequest(request, env) {
+async function handleRequest(request, env, ctx) {
 	const [, api, id, action, extra] = new URL(request.url).pathname.split("/");
 	if (api !== "api" || !id || extra !== undefined) {
 		return fail(404, "bad");
@@ -420,7 +422,7 @@ async function handleRequest(request, env) {
 		if (!PAGE_EVENTS.includes(body.name)) {
 			return fail(400, "bad");
 		}
-		countEvent(env, body.name, readInfo(body, request), {
+		countEvent(env, ctx, body.name, readInfo(body, request), {
 			place: oneOf(PLACES, body.place),
 			players: toCount(body.players, MAX_PLAYERS),
 		});
@@ -459,7 +461,7 @@ function openOldSite(request, url) {
 }
 
 export default {
-	async fetch(request, env) {
+	async fetch(request, env, ctx) {
 		const url = new URL(request.url);
 		if (!url.pathname.startsWith("/api/")) {
 			if (url.hostname == OLD_HOST) {
@@ -475,7 +477,7 @@ export default {
 		if (!origin || !env.ALLOWED_ORIGINS.split(" ").includes(origin)) {
 			return fail(403, "bad");
 		}
-		const response = await handleRequest(request, env);
+		const response = await handleRequest(request, env, ctx);
 		response.headers.set("access-control-allow-origin", origin);
 		response.headers.set("vary", "origin");
 		return response;

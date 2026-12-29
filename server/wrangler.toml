@@ -29,10 +29,10 @@ ALLOWED_ORIGINS = "https://werewolfcards.com https://wkap.fun"
 name = "GAMES"
 class_name = "Game"
 
-# 使用統計：只數次數，保留三個月。資料表會自動建立
-[[analytics_engine_datasets]]
+# 使用統計：只數次數。資料庫在部署時自動建立，資料表由 src/index.js 建立
+[[d1_databases]]
 binding = "EVENTS"
-dataset = "werewolf_events"
+database_name = "werewolf-events"
 
 [[migrations]]
 tag = "v1"
