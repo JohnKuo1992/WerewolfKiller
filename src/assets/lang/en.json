@@ -499,5 +499,9 @@
  "順時鐘轉一格": "Turn clockwise",
  "逆時鐘轉一格": "Turn counterclockwise",
  "不用全部填，最多 {n} 個字。\n只存在你的手機，其他人看不到": "Fill in only the ones you want, up to {n} characters.\nSaved only on your phone. No one else can see it",
- "線上發牌、記票、投票，免下載": "Deal cards, track votes, no download"
+ "線上發牌、記票、投票，免下載": "Deal cards, track votes, no download",
+ "也會統計開了幾場、幾個人玩、用了哪些功能，還有語言、國家和從哪個網站來。不會記下暱稱、房號、身份、投給誰和筆記內容。": "I also count how many games are played, how many players join, and which features are used, plus the language, country, and which site you came from. Nicknames, room codes, roles, votes and notes are never recorded in these numbers.",
+ "這台裝置不列入統計": "This device is not counted",
+ "之後在這個瀏覽器發牌、測試，都不會算進去。": "Games and tests in this browser will no longer be counted.",
+ "改回列入統計": "Count this device again"
 }

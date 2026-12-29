@@ -44,13 +44,14 @@
 				</p>
 			</section>
 			<div class="deal-actions">
-				<a class="deal-btn" :href="donateUrl" target="_blank" rel="noopener">☕ {{ $t("請作者喝杯咖啡") }}</a>
+				<a class="deal-btn" :href="donateUrl" target="_blank" rel="noopener" @click="sendEvent('donate', {place: 'about'})">☕ {{ $t("請作者喝杯咖啡") }}</a>
 			</div>
 		</div>
 	</div>
 </template>
 
 <script>
+import {sendEvent} from "@/assets/js/events.js";
 import overlay from "@/assets/js/overlay.js";
 import {DONATE_URL, listChannels} from "@/assets/js/author.js";
 import {EMAIL} from "@/assets/js/contact.js";
@@ -60,5 +61,6 @@ export default {
 	data: function() {
 		return {channels: listChannels(), donateUrl: DONATE_URL, email: EMAIL};
 	},
+	methods: {sendEvent: sendEvent},
 };
 </script>

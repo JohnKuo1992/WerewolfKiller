@@ -136,6 +136,16 @@
 			@local="submit(createLocalGame)"
 			@cancel="isFailed = false"
 		></deal-failed>
+		<!-- 作者自己打開 #/mine 才會看到，一般玩家不會看到 -->
+		<confirm-dialog
+			v-if="isMine"
+			title="這台裝置不列入統計"
+			text="之後在這個瀏覽器發牌、測試，都不會算進去。"
+			ok-text="知道了"
+			second-text="改回列入統計"
+			@ok="$router.replace('/')"
+			@second="countMe"
+		></confirm-dialog>
 		<preset-sheet
 			v-if="isChoosing"
 			:player-num="playerNum"
@@ -150,6 +160,7 @@
 
 <script>
 import * as _ from "lodash-es";
+import confirmDialog from "@/components/deal/confirmDialog.vue";
 import pageMenu from "@/components/deal/pageMenu.vue";
 import presetSheet from "@/components/deal/presetSheet.vue";
 import roleBoard from "@/components/deal/roleBoard.vue";
@@ -158,6 +169,7 @@ import localVote from "@/components/deal/localVote.vue";
 import noteAsk from "@/components/deal/noteAsk.vue";
 import modeAsk from "@/components/deal/modeAsk.vue";
 import {isSecondGame, prepareAds, showAdBreak} from "@/assets/js/ads.js";
+import {sendEvent, setMyDevice} from "@/assets/js/events.js";
 import {recommendedSetting, roleCard} from "@/assets/js/const.js";
 import {pageUrl, t} from "@/assets/js/i18n.js";
 import {countCamps} from "@/assets/js/roles.js";
@@ -172,10 +184,12 @@ const isSameRoles = (a, b) => _.isEqual(_.pickBy(a, (num) => num > 0), _.pickBy(
 const toPicks = (countOfRole) => _.mapValues(_.omit(roleCard, "villagers"), (role) => countOfRole[role.id] || 0);
 
 export default {
-	components: {pageMenu, presetSheet, roleBoard, dealFailed, modeAsk, noteAsk, localVote},
+	components: {confirmDialog, pageMenu, presetSheet, roleBoard, dealFailed, modeAsk, noteAsk, localVote},
 	props: {
 		// 從 QR code 頁按了重新發牌
 		isAgain: {type: Boolean, default: false},
+		// 作者自己的裝置，不列入統計
+		isMine: {type: Boolean, default: false},
 	},
 	data: function() {
 		var last = this.isAgain ? getHostGame() : null;
@@ -257,11 +271,18 @@ export default {
 		if (this.isAgain && !this.last) {
 			this.$router.replace("/");
 		}
+		if (this.isMine) {
+			setMyDevice(true);
+		}
 		Object.assign(this, takeDraft());
 		prepareAds();
 	},
 	methods: {
 		pageUrl: pageUrl,
+		countMe: function() {
+			setMyDevice(false);
+			this.$router.replace("/");
+		},
 		// 補上平民，湊滿人數；放不下就是 null
 		fill: function(picks, num) {
 			var camps = countCamps(picks);
@@ -311,6 +332,7 @@ export default {
 		},
 		startNote: function(num) {
 			startNote(num);
+			sendEvent("note", {players: num});
 			this.note = {playerNum: num};
 			this.openNote();
 		},
@@ -321,13 +343,15 @@ export default {
 		submit: async function(create) {
 			var board = {title: this.chosen.title, countOfRole: this.chosen.countOfRole};
 			var lastGame = getHostGame();
+			// 今天連續玩的第幾場
+			var nth = isSecondGame(lastGame) ? (lastGame.nth || 1) + 1 : 1;
 			var ad = isSecondGame(lastGame) && !this.hasSeenAd ? showAdBreak() : null;
 			var game;
 			this.isFailed = false;
 			this.isDealing = true;
 			this.hasSeenAd = true;
 			try {
-				game = await create(board.countOfRole, _.get(lastGame, "pin", ""), this.mode);
+				game = await create(board.countOfRole, _.get(lastGame, "pin", ""), this.mode, nth);
 				// 廣告的時候牌已經在背後發好
 				await ad;
 			} catch (e) {
@@ -338,6 +362,7 @@ export default {
 			}
 			game.board = board;
 			game.dealtAt = Date.now();
+			game.nth = nth;
 			saveHostGame(game);
 			// 重新發牌的這一頁不留在瀏覽紀錄，上一頁才不會回到這裡
 			this.$router[this.isAgain ? "replace" : "push"]("/host");

@@ -1,6 +1,7 @@
 import * as _ from "lodash-es";
 import {roleCard} from "@/assets/js/const.js";
 import {countPlayers, dealGame, openGame, getViewed, saveViewed} from "@/assets/js/deal.js";
+import {eventInfo} from "@/assets/js/events.js";
 import {createStore} from "@/assets/js/store.js";
 
 /*
@@ -74,10 +75,10 @@ function roleByCode(code) {
 
 // ---- 主持人 ----
 
-// mode 是玩法：local 現場玩家、online 線上會議玩家（可以連線投票）
-export async function createRoom(countOfRole, lastPin, mode) {
+// mode 是玩法：local 現場玩家、online 線上會議玩家（可以連線投票）；nth 是今天連續玩的第幾場，統計用
+export async function createRoom(countOfRole, lastPin, mode, nth) {
 	const cards = _.flatMap(countOfRole, (count, id) => _.times(count, () => roleCard[id].urlShorthand));
-	const game = await call("new", {cards: cards, lastPin: lastPin, mode: mode});
+	const game = await call("new", {cards: cards, lastPin: lastPin, mode: mode, nth: nth, info: eventInfo()});
 	return Object.assign(game, {mode: mode});
 }
 

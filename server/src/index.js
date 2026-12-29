@@ -8,6 +8,8 @@ import {DurableObject} from "cloudflare:workers";
  * 這裡只負責記錄，不管現場的規則：每一輪都能投、每個號碼都能選，誰先投就開那一輪；平票由主持人加開。
  * 誰投給誰只有主持人看得到，主持人完成那一輪之後，玩家才看得到。
  *
+ * 使用統計（countEvent）：只數次數，不記暱稱、房號、身份、投給誰。
+ *
  * mode 是主持人發牌前選的玩法：local 現場玩家（不用連線投票）、online 線上會議玩家。
  */
 
@@ -23,12 +25,46 @@ const TOKEN_PATTERN = /^[0-9a-f]{32}$/;
 const ROUND_PATTERN = /^([0-9]|[12][0-9]|30)-([0-9]|[1-9][0-9])$/;
 const HOST_ACTIONS = ["host", "roles", "release", "ballots", "unlock", "sheriff", "open", "tie"];
 const MODES = ["local", "online"];
+const SOURCES = ["direct", "google", "instagram", "facebook", "threads", "line", "youtube", "other"];
+// 網頁自己送來的統計；發牌、坐滿、線上投票由伺服器自己數
+const PAGE_EVENTS = ["note", "record", "donate"];
+const PLACES = ["menu", "about", "note", "player"];
 
 function json(data, status = 200) {
 	return Response.json(data, {status, headers: {"cache-control": "no-store"}});
 }
 
 const fail = (status, error) => json({error}, status);
+
+const oneOf = (list, value) => (list.includes(value) ? value : "");
+const toCount = (value, max) => (Number.isInteger(value) && value > 0 ? Math.min(value, max) : 0);
+
+// 網頁附上的語言和從哪裡來，加上國家；沒附上就是不列入統計，例如作者自己的手機
+function readInfo(info, request) {
+	return info && typeof info === "object"
+		? {
+				lang: /^[A-Za-z-]{2,7}$/.test(info.lang) ? info.lang : "",
+				source: oneOf(SOURCES, info.source),
+				country: (request.cf && request.cf.country) || "",
+			}
+		: null;
+}
+
+// 欄位順序固定，查的時候用 blob1～6、double1～3，要加就加在最後面
+function countEvent(env, name, info, {mode = "", place = "", players = 0, nth = 0, seconds = 0} = {}) {
+	if (!info || !env.EVENTS) {
+		return;
+	}
+	try {
+		env.EVENTS.writeDataPoint({
+			indexes: [name],
+			blobs: [name, mode, info.lang, info.source, info.country, place],
+			doubles: [players, nth, seconds],
+		});
+	} catch (e) {
+		// 統計失敗不能影響遊戲
+	}
+}
 
 function randomInt(max) {
 	const buf = new Uint32Array(1);
@@ -140,15 +176,30 @@ function showRounds(game, extra) {
 export class Game extends DurableObject {
 	wrongPins = new Map();
 
-	async create(cards, lastPin, mode) {
+	async create(cards, lastPin, mode, info, nth) {
 		let pin;
 		do {
 			pin = String(randomInt(10000)).padStart(4, "0");
 		} while (pin === lastPin);
 		const game = {pin, mode, hostKey: randomHex(), cards: shuffle(cards), seats: cards.map(() => null)};
+		Object.assign(game, {info, nth, dealtAt: Date.now()});
 		await this.ctx.storage.put("game", game);
 		await this.ctx.storage.setAlarm(Date.now() + KEEP_MS);
+		countEvent(this.env, "deal", info, {mode, nth, players: cards.length});
 		return {pin, hostKey: game.hostKey};
+	}
+
+	// 第一次坐滿才算，之後釋放座位再坐滿不重複算
+	countFull(game) {
+		if (!game.isFull && game.seats.every(Boolean)) {
+			game.isFull = true;
+			countEvent(this.env, "full", game.info, {
+				mode: game.mode,
+				players: game.seats.length,
+				nth: game.nth,
+				seconds: Math.round((Date.now() - game.dealtAt) / 1000),
+			});
+		}
 	}
 
 	// 一天後整場刪掉
@@ -223,6 +274,7 @@ export class Game extends DurableObject {
 					game.seats[mine] = null;
 				}
 				game.seats[index] = {token: body.token, viewed: false, name: cleanName(body.name)};
+				this.countFull(game);
 				await this.ctx.storage.put("game", game);
 			} else if (!game.seats[index].viewed && (game.seats[index].name || "") !== cleanName(body.name)) {
 				// 看牌前回來重新入座，可以改暱稱
@@ -295,6 +347,9 @@ export class Game extends DurableObject {
 		}
 		// 完成後才補投的票，玩家也會看到
 		if (action === "open" && round) {
+			if (!round.open) {
+				countEvent(this.env, "vote", game.info, {mode: game.mode, players: game.seats.length, nth: game.nth});
+			}
 			round.open = true;
 		}
 		if (action === "sheriff" && (body.number === 0 || isSeatNumber(game, body.number))) {
@@ -361,6 +416,16 @@ async function handleRequest(request, env) {
 		return fail(400, "bad");
 	}
 
+	if (id === "event" && !action) {
+		if (!PAGE_EVENTS.includes(body.name)) {
+			return fail(400, "bad");
+		}
+		countEvent(env, body.name, readInfo(body, request), {
+			place: oneOf(PLACES, body.place),
+			players: toCount(body.players, MAX_PLAYERS),
+		});
+		return json({});
+	}
 	if (id === "new" && !action) {
 		if (!isValidDeck(body.cards)) {
 			return fail(400, "bad");
@@ -369,7 +434,9 @@ async function handleRequest(request, env) {
 		// 最後一個字是人數，掃碼後不用等連線就能畫出座位
 		const code =
 			Array.from({length: 9}, () => ID_CHARS[randomInt(ID_CHARS.length)]).join("") + body.cards.length.toString(16);
-		return json({code, ...(await env.GAMES.getByName(code).create(body.cards, body.lastPin, mode))});
+		const info = readInfo(body.info, request);
+		const game = await env.GAMES.getByName(code).create(body.cards, body.lastPin, mode, info, toCount(body.nth, 99));
+		return json({code, ...game});
 	}
 	if (!ID_PATTERN.test(id) || !action) {
 		return fail(404, "gone");

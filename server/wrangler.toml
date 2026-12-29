@@ -29,6 +29,11 @@ ALLOWED_ORIGINS = "https://werewolfcards.com https://wkap.fun"
 name = "GAMES"
 class_name = "Game"
 
+# 使用統計：只數次數，保留三個月。資料表會自動建立
+[[analytics_engine_datasets]]
+binding = "EVENTS"
+dataset = "werewolf_events"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Game"]

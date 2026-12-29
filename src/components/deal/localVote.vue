@@ -115,6 +115,7 @@
 <script>
 import * as _ from "lodash-es";
 import {t} from "@/assets/js/i18n.js";
+import {sendEvent} from "@/assets/js/events.js";
 import overlay from "@/assets/js/overlay.js";
 import confirmDialog from "@/components/deal/confirmDialog.vue";
 import topBar from "@/components/deal/topBar.vue";
@@ -326,6 +327,10 @@ export default {
 			}
 		},
 		record: function(target) {
+			// 每一輪記第一票時算一次；出局的人不會投，所以不等全部記滿
+			if (this.isEmpty) {
+				sendEvent("record", {place: this.isNote ? "note" : "player", players: this.playerNum});
+			}
 			var votes = this.votes.slice();
 			votes[this.voter - 1] = target;
 			this.targets = _.intersection(_.union(this.targets, targetsOf(votes)), votes);

@@ -11,7 +11,7 @@ import {campOf, listIntro} from "@/assets/js/roles.js";
 
 const SITE = "https://werewolfcards.com";
 // 改了隱私權說明的內容，日期也要改
-const PRIVACY_DATE = "2026/12/26";
+const PRIVACY_DATE = "2026/12/30";
 // 從首頁來的就回到剛剛的首頁，選好的人數和角色還在
 const GO_BACK = "if(document.referrer==location.origin+'/'){history.back();return false}";
 
@@ -76,7 +76,10 @@ const PAGES = {
 				)
 			),
 			section(t("只存在你手機裡的"), lines(t("記票、筆記、選的語言、玩過的幾場牌局。這些不會傳給我，清除瀏覽器資料就會不見。"))),
-			section(t("流量統計"), lines(t("我用 Cloudflare 看每天大概有多少人來，不會知道你是誰。"))),
+			section(t("流量統計"), lines(
+					t("我用 Cloudflare 看每天大概有多少人來，不會知道你是誰。"),
+					t("也會統計開了幾場、幾個人玩、用了哪些功能，還有語言、國家和從哪個網站來。不會記下暱稱、房號、身份、投給誰和筆記內容。")
+				)),
 			section(
 				t("廣告和 Cookie"),
 				lines(t("這個網站會放 Google 廣告。Google 和其他廣告廠商會使用 Cookie，依照你以前看過這個網站或其他網站的紀錄來顯示廣告。")),
