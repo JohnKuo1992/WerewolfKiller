@@ -363,6 +363,10 @@ export default {
 			game.board = board;
 			game.dealtAt = Date.now();
 			game.nth = nth;
+			// 重新發牌而且人數一樣，通常坐在原位，圓圈轉到哪裡就留著
+			if (this.last && _.sum(_.values(this.last.board.countOfRole)) == _.sum(_.values(board.countOfRole))) {
+				game.bottom = this.last.bottom;
+			}
 			saveHostGame(game);
 			// 重新發牌的這一頁不留在瀏覽紀錄，上一頁才不會回到這裡
 			this.$router[this.isAgain ? "replace" : "push"]("/host");

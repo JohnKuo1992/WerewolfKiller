@@ -12,33 +12,35 @@
 				<b v-if="game.mode != 'local'">{{ $t("線上會議玩家") }}</b>
 			</div>
 			<section v-if="game.hostKey" class="deal-seats">
-				<div class="deal-seats-head">
-					<b v-if="seatedCount < seats.length"
-						>{{ $t("等待大家入座") }}<span v-if="!isPaused" class="deal-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></b
-					>
-					<b v-else>{{ $t("大家都入座了") }}</b>
-					<b>{{ seatedCount }} / {{ seats.length }}</b>
-					<button v-if="isPaused" type="button" class="deal-link" @click="refresh">{{ $t("更新座位") }}</button>
-					<span v-else class="deal-small">{{ $t("點擊可以釋放座位（若有玩家點錯）") }}</span>
-				</div>
-				<!-- 還沒入座的號碼，外框有一段亮的繞著跑 -->
-				<div class="deal-seat-grid" :class="{waiting: !isPaused}">
-					<div v-for="(state, index) in seats" :key="index">
+				<div class="deal-ring-box">
+					<!-- 還沒入座的號碼，外框有一段亮的繞著跑 -->
+					<div class="deal-ring seats" :class="{many: isMany, waiting: !isPaused}">
+						<svg aria-hidden="true" :viewBox="`0 0 ${size.width} ${size.height}`"></svg>
 						<button
+							v-for="(state, index) in seats"
+							:key="index"
 							type="button"
-							:class="seatClass[state]"
+							:class="[seatClass[state], {up: isUpper(index + 1)}]"
+							:style="seatStyle(index + 1)"
 							:disabled="state == 0"
 							:aria-label="seatLabel(index + 1, [seatText[state], names[index]])"
 							@click="releasing = index + 1"
 						>
-							{{ index + 1
-							}}<svg v-if="state == 2" aria-hidden="true" width="11" height="10" viewBox="0 0 14 12">
-								<path d="M1 6l4 4l8-9" fill="none" stroke="currentColor" stroke-width="2.6" />
-							</svg>
+							{{ index + 1 }}<span aria-hidden="true" :class="'length-' + nameLength(names[index])">{{
+								names[index]
+							}}</span>
 						</button>
-						<!-- 沒有暱稱也留著位置，有人入座時畫面才不會跳 -->
-						<span :class="'length-' + nameLength(names[index])" aria-hidden="true">{{ names[index] }}</span>
+						<div class="deal-ring-center">
+							<b v-if="seatedCount < seats.length"
+								>{{ $t("等待大家入座") }}<span v-if="!isPaused" class="deal-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></b
+							>
+							<b v-else>{{ $t("大家都入座了") }}</b>
+							<b class="count">{{ seatedCount }} / {{ seats.length }}</b>
+							<button v-if="isPaused" type="button" class="deal-link" @click="refresh">{{ $t("更新座位") }}</button>
+							<div v-else>{{ $t("點號碼可以釋放座位\n（若有玩家點錯）") }}</div>
+						</div>
 					</div>
+					<turn-buttons @turn="turn"></turn-buttons>
 				</div>
 				<div v-if="seatError" class="deal-warn" role="status">{{ seatError }}</div>
 				<div v-else class="deal-legend">
@@ -112,9 +114,11 @@ import * as _ from "lodash-es";
 import qrcode from "qrcode-generator";
 import pageMenu from "@/components/deal/pageMenu.vue";
 import confirmDialog from "@/components/deal/confirmDialog.vue";
+import turnButtons from "@/components/deal/turnButtons.vue";
 import hostRoles from "@/components/deal/hostRoles.vue";
 import hostVote from "@/components/deal/hostVote.vue";
 import {t} from "@/assets/js/i18n.js";
+import ring from "@/assets/js/ring.js";
 import {seatLabel} from "@/assets/js/voting.js";
 import {countCamps} from "@/assets/js/roles.js";
 import {canVote, getSeats, releaseSeat, getAllRoles, hostVotes} from "@/assets/js/room.js";
@@ -125,12 +129,16 @@ const REFRESH_MS = 5000;
 const IDLE_MS = 10 * 60 * 1000;
 
 export default {
-	components: {pageMenu, confirmDialog, hostRoles, hostVote},
+	components: {pageMenu, confirmDialog, turnButtons, hostRoles, hostVote},
+	mixins: [ring],
 	data: function() {
 		var game = getHostGame();
+		var seats = this.emptySeats(game);
 		return {
 			game: game,
-			seats: this.emptySeats(game),
+			seats: seats,
+			// 圓圈最下面是幾號；沒轉過時 1 號在最上面
+			bottom: _.get(game, "bottom") || 1 + seats.length / 2,
 			names: [],
 			seatText: [t("空位"), t("已入座"), t("已看牌")],
 			seatClass: ["empty", "seated", "viewed"],
@@ -146,6 +154,9 @@ export default {
 		};
 	},
 	computed: {
+		playerNum: function() {
+			return this.seats.length;
+		},
 		seatedCount: function() {
 			return _.reject(this.seats, (state) => state == 0).length;
 		},
@@ -184,6 +195,10 @@ export default {
 		},
 		nameLength: function(name) {
 			return Array.from(name || "").length;
+		},
+		saveBottom: function(bottom) {
+			this.game.bottom = bottom;
+			saveHostGame(this.game);
 		},
 		refreshWhenShown: function() {
 			if (!document.hidden) {

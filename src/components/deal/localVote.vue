@@ -56,20 +56,7 @@
 						}}</span>
 					</button>
 				</div>
-				<!-- 右邊往上是逆時鐘，左邊往上是順時鐘 -->
-				<template v-if="isNote">
-					<button
-						v-for="way in [-1, 1]"
-						:key="way"
-						type="button"
-						class="deal-line-btn turn"
-						:class="{right: way > 0}"
-						:aria-label="way > 0 ? $t('逆時鐘轉一格') : $t('順時鐘轉一格')"
-						@click="turn(way)"
-					>
-						<svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32"><path :d="ARROW" /></svg>
-					</button>
-				</template>
+				<turn-buttons v-if="isNote" @turn="turn"></turn-buttons>
 			</div>
 			<div class="deal-pair choose three">
 				<button type="button" class="deal-btn dark strong" :disabled="isEmpty" @click="isClearing = true">{{ $t("清空此頁") }}</button>
@@ -117,30 +104,24 @@ import * as _ from "lodash-es";
 import {t} from "@/assets/js/i18n.js";
 import {sendEvent} from "@/assets/js/events.js";
 import overlay from "@/assets/js/overlay.js";
+import ring from "@/assets/js/ring.js";
 import confirmDialog from "@/components/deal/confirmDialog.vue";
 import topBar from "@/components/deal/topBar.vue";
 import memoSheet from "@/components/deal/memoSheet.vue";
 import nameSheet from "@/components/deal/nameSheet.vue";
 import roundTabs from "@/components/deal/roundTabs.vue";
+import turnButtons from "@/components/deal/turnButtons.vue";
 import voteHistory from "@/components/deal/voteHistory.vue";
 import voteList from "@/components/deal/voteList.vue";
 import {COLORS, drawArrow, lastRound, nameFor, nextTry, parseRound, roundName, seatLabel, tally} from "@/assets/js/voting.js";
 import {getNoteBottom, getNoteNames, getRecords, saveNoteBottom, saveNoteNames, saveRecords} from "@/assets/js/room.js";
 
-const SIZE = {width: 350, height: 356};
-const RING = {x: 130, y: 140};
-// 轉一格花多久
-const TURN_MS = 220;
-// 由細到粗、往右上彎的箭頭，左邊那顆左右翻過來
-const ARROW =
-	"M2.8 26.6L3.9 26.8L5.1 27.0L6.2 27.1L7.4 27.1L8.5 27.1L9.7 26.9L10.8 26.7L12.0 26.5L13.1 26.2L14.2 25.8L15.3 25.3L16.4 24.7L17.4 24.1L18.4 23.5L19.4 22.8L20.3 22.0L21.2 21.1L22.0 20.2L22.8 19.3L23.5 18.3L24.2 17.2L24.8 16.1L25.4 15.0L25.8 13.8L29.3 15.2L23.8 2.7L17.0 11.5L20.6 12.3L20.4 13.2L20.2 14.2L19.9 15.1L19.5 16.0L19.1 16.8L18.6 17.7L18.1 18.5L17.5 19.3L16.9 20.1L16.2 20.8L15.5 21.5L14.7 22.2L13.9 22.8L13.0 23.4L12.1 23.9L11.2 24.3L10.2 24.8L9.3 25.1L8.2 25.4L7.2 25.6L6.2 25.8L5.1 25.9L4.0 25.9L2.9 25.9Z";
-
 // 被投的人，照號碼排
 const targetsOf = (votes) => _.sortBy(_.uniq(votes.filter((vote) => vote > 0)));
 
 export default {
-	components: {confirmDialog, topBar, memoSheet, nameSheet, roundTabs, voteHistory, voteList},
-	mixins: [overlay],
+	components: {confirmDialog, topBar, memoSheet, nameSheet, roundTabs, turnButtons, voteHistory, voteList},
+	mixins: [overlay, ring],
 	emits: ["fail"],
 	props: {
 		room: {type: Object, required: true},
@@ -155,7 +136,6 @@ export default {
 		// 上次記到哪一天就從那裡開始；還沒記過就是第一日
 		var round = lastRound(_.keys(records)) || "1-0";
 		return {
-			size: SIZE,
 			playerNum: this.room.playerNum,
 			records: records,
 			round: round,
@@ -203,9 +183,6 @@ export default {
 		isFull: function() {
 			return !_.some(this.votes, _.isNull);
 		},
-		isMany: function() {
-			return this.playerNum > 12;
-		},
 		// 號碼的前後兩段，號碼要用黃色
 		question: function() {
 			return t("{n} 號投給誰？", {n: "|"}).split("|");
@@ -237,15 +214,11 @@ export default {
 		},
 	},
 	created: function() {
-		this.ARROW = ARROW;
 		if (this.isNote) {
 			this.names = getNoteNames();
 		} else {
 			this.loadNames();
 		}
-	},
-	beforeUnmount: function() {
-		cancelAnimationFrame(this.frame);
 	},
 	methods: {
 		seatLabel: seatLabel,
@@ -253,46 +226,10 @@ export default {
 		nameOf: function(i) {
 			return nameFor(this.names, i, this.number);
 		},
-		place: function(i) {
-			var angle = ((i - this.bottom) / this.playerNum) * 2 * Math.PI;
-			return {x: SIZE.width / 2 - Math.sin(angle) * RING.x, y: SIZE.height / 2 + Math.cos(angle) * RING.y};
-		},
-		// 換下一號到最下面，箭頭跟著一起轉。連點時從正要轉到的那一號接著算
-		turn: function(way) {
-			var from = this.bottom;
-			var now = this.goal === undefined ? from : this.goal;
-			// 人數是單數時，一開始最下面在兩個號碼中間，先轉到最近的那一號
-			var goal = way > 0 ? Math.floor(now) + 1 : Math.ceil(now) - 1;
-			var start = performance.now();
-			var isStill = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-			this.goal = goal;
-			// 1 號的前一號是最後一號
-			saveNoteBottom(_.range(1, this.playerNum + 1)[(((goal - 1) % this.playerNum) + this.playerNum) % this.playerNum]);
-			cancelAnimationFrame(this.frame);
-			var step = (time) => {
-				var part = isStill ? 1 : _.clamp((time - start) / TURN_MS, 0, 1);
-				this.bottom = part == 1 ? goal : from + (goal - from) * (1 - Math.pow(1 - part, 3));
-				if (part < 1) {
-					this.frame = requestAnimationFrame(step);
-				}
-			};
-			step(start);
-		},
+		saveBottom: saveNoteBottom,
 		saveNames: function(names) {
 			this.names = names;
 			saveNoteNames(names);
-		},
-		seatStyle: function(i) {
-			var {x, y} = this.place(i);
-			return {
-				left: `${_.round((x / SIZE.width) * 100, 2)}%`,
-				top: `${_.round((y / SIZE.height) * 100, 2)}%`,
-				"--out": `${_.round((x - SIZE.width / 2) / 11)}px`,
-			};
-		},
-		// 上半圈的暱稱放在號碼上面
-		isUpper: function(i) {
-			return this.place(i).y < SIZE.height / 2 - 1;
 		},
 		// 只是拿別人的暱稱，沒有網路就只顯示號碼
 		loadNames: async function() {

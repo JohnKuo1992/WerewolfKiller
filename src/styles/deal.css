@@ -1255,62 +1255,14 @@ small {
     padding: 0;
 }
 
-.deal-seats-head b + b + .deal-link {
-    width: 100%;
-    text-align: left;
-}
-
-.deal-seat-grid {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 6px 4px;
-}
-
-.deal-seat-grid > div {
-    display: grid;
-    justify-items: center;
-    gap: 2px;
-}
-
-.deal-seat-grid span {
-    height: 15px;
-    font-size: 11px;
-    line-height: 15px;
-    white-space: nowrap;
-}
-
-.deal-seat-grid .length-5 {
-    font-size: 10px;
-}
-
-.deal-seat-grid .length-6 {
-    font-size: 8.5px;
-}
-
-.deal-page .deal-seat-grid button {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    font-size: 18px;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-}
-
-.deal-page .deal-seat-grid .empty,
+.deal-page .deal-ring .empty,
 .deal-legend .empty {
     box-shadow: inset 0 0 0 2px #a06360;
     background: none;
     color: var(--muted);
 }
 
-.deal-seat-grid.waiting .empty {
-    position: relative;
-}
-
-.deal-seat-grid.waiting .empty::before {
+.deal-ring.waiting .empty::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -1328,17 +1280,17 @@ small {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .deal-seat-grid.waiting .empty::before {
+    .deal-ring.waiting .empty::before {
         display: none;
     }
 }
 
-.deal-page .deal-seat-grid .seated,
+.deal-page .deal-ring .seated,
 .deal-legend .seated {
     background: var(--seat);
 }
 
-.deal-page .deal-seat-grid .viewed,
+.deal-page .deal-ring .viewed,
 .deal-legend .viewed {
     background: var(--moon);
     color: var(--ink);
@@ -3430,6 +3382,78 @@ small {
     font-size: 12px;
 }
 
+/* QR code 頁：等大家入座的圓圈，頁面本來就會往下滑，不用跟著螢幕縮小 */
+.deal-ring.seats {
+    max-width: none;
+}
+
+.deal-page .deal-ring.seats > button {
+    width: 13.1%;
+    height: 12.9%;
+}
+
+.deal-page .deal-ring.seats.many > button {
+    width: 11.4%;
+    height: 11.2%;
+}
+
+/* 人多時左右兩側的暱稱再往外一點 */
+.deal-ring.seats.many button span {
+    transform: translateX(calc(-50% + var(--out) * 1.7));
+}
+
+/* 長的暱稱字小一點，才不會碰到隔壁的號碼 */
+.deal-ring.seats button .length-5 {
+    font-size: 12px;
+}
+
+.deal-ring.seats button .length-6,
+.deal-ring.seats.many button .length-5 {
+    font-size: 11px;
+}
+
+.deal-ring.seats.many button .length-6 {
+    font-size: 10px;
+}
+
+.deal-ring-center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 48%;
+    transform: translate(-50%, -50%);
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--muted);
+}
+
+.deal-ring-center > div {
+    white-space: pre-line;
+}
+
+.deal-ring-center b {
+    font-size: 18px;
+    line-height: 1.3;
+    color: var(--text);
+}
+
+.deal-ring-center .count {
+    font-size: 40px;
+    line-height: 1.25;
+}
+
+.deal-page .deal-ring-center .deal-link {
+    position: static;
+    width: auto;
+    height: auto;
+    background: none;
+    font-size: 16px;
+    transform: none;
+}
+
 .deal-records {
     padding: 2px 14px;
     border-radius: 16px;
@@ -3773,6 +3797,35 @@ small {
 }
 
 @media (max-width: 350px) {
+    .deal-ring.seats button span {
+        font-size: 11px;
+    }
+
+    .deal-ring.seats button .length-5 {
+        font-size: 10px;
+    }
+
+    .deal-ring.seats button .length-6 {
+        font-size: 9.5px;
+    }
+
+    .deal-ring.seats.many button .length-5,
+    .deal-ring.seats.many button .length-6 {
+        font-size: 8.5px;
+    }
+
+    .deal-ring-center {
+        font-size: 12px;
+    }
+
+    .deal-ring-center b {
+        font-size: 16px;
+    }
+
+    .deal-ring-center .count {
+        font-size: 32px;
+    }
+
     .deal-page .deal-line-btn {
         min-width: 72px;
         padding: 0 7px;
