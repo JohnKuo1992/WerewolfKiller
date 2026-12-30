@@ -3382,6 +3382,317 @@ small {
     font-size: 12px;
 }
 
+/* 記票的示範：手指先點一個號碼，再點另一個，5 秒一輪 */
+.deal-demo {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.deal-demo svg {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+}
+
+.deal-page .deal-ring button.demo,
+.deal-demo svg *,
+.deal-demo .steps > div {
+    animation-duration: 5s;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+}
+
+.deal-page .deal-ring button.demo {
+    animation-name: deal-demo-voter;
+}
+
+.deal-demo .trail {
+    fill: none;
+    stroke: var(--moon);
+    stroke-width: 2.6;
+    stroke-dasharray: 1 1;
+    animation-name: deal-demo-line;
+}
+
+.deal-demo .head {
+    fill: var(--moon);
+    animation-name: deal-demo-head;
+}
+
+.deal-demo .tap {
+    fill: none;
+    stroke: var(--moon);
+    stroke-width: 2;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation-name: deal-demo-tap;
+}
+
+.deal-demo .tap.second {
+    animation-name: deal-demo-tap-second;
+}
+
+.deal-demo .hand {
+    animation-name: deal-demo-hand;
+    animation-timing-function: ease-in-out;
+}
+
+.deal-demo .finger {
+    fill: var(--text);
+    stroke: var(--bg);
+    stroke-width: 2.2;
+    stroke-linejoin: round;
+    transform-origin: 18px 2px;
+    animation-name: deal-demo-finger;
+}
+
+.deal-demo .steps {
+    position: absolute;
+    left: 50%;
+    white-space: nowrap;
+    transform: translateX(-50%);
+    display: grid;
+    justify-content: center;
+    gap: 8px;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 26px;
+}
+
+.deal-demo .steps > div {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    animation-name: deal-demo-step;
+}
+
+.deal-demo .steps > .second {
+    animation-name: deal-demo-step-second;
+}
+
+.deal-demo .steps i {
+    flex: none;
+    width: 24px;
+    border-radius: 12px;
+    background: var(--moon);
+    color: var(--ink);
+    font-size: 15px;
+    font-style: normal;
+    line-height: 24px;
+    text-align: center;
+}
+
+@keyframes deal-demo-voter {
+    0%,
+    13%,
+    94%,
+    100% {
+        background: var(--seat);
+        color: var(--text);
+    }
+
+    14%,
+    55% {
+        background: var(--moon);
+        color: var(--ink);
+    }
+
+    56%,
+    88% {
+        background: var(--text);
+        color: var(--bg);
+    }
+}
+
+@keyframes deal-demo-line {
+    0%,
+    32% {
+        stroke-dashoffset: 1;
+        opacity: 1;
+    }
+
+    52%,
+    88% {
+        stroke-dashoffset: 0;
+        opacity: 1;
+    }
+
+    94% {
+        stroke-dashoffset: 0;
+        opacity: 0;
+    }
+
+    100% {
+        stroke-dashoffset: 1;
+        opacity: 0;
+    }
+}
+
+@keyframes deal-demo-head {
+    0%,
+    51%,
+    94%,
+    100% {
+        opacity: 0;
+    }
+
+    53%,
+    88% {
+        opacity: 1;
+    }
+}
+
+@keyframes deal-demo-tap {
+    0%,
+    13% {
+        transform: none;
+        opacity: 0;
+    }
+
+    14% {
+        transform: scale(1);
+        opacity: 0.9;
+    }
+
+    28%,
+    100% {
+        transform: scale(1.9);
+        opacity: 0;
+    }
+}
+
+@keyframes deal-demo-tap-second {
+    0%,
+    55% {
+        transform: none;
+        opacity: 0;
+    }
+
+    56% {
+        transform: scale(1);
+        opacity: 0.9;
+    }
+
+    70%,
+    100% {
+        transform: scale(1.9);
+        opacity: 0;
+    }
+}
+
+@keyframes deal-demo-hand {
+    0% {
+        transform: translate(14px, 34px);
+        opacity: 0;
+    }
+
+    8%,
+    30% {
+        transform: translate(0, 0);
+        opacity: 1;
+    }
+
+    52%,
+    74% {
+        transform: translate(var(--far), 0);
+        opacity: 1;
+    }
+
+    84%,
+    100% {
+        transform: translate(calc(var(--far) + 10px), 26px);
+        opacity: 0;
+    }
+}
+
+@keyframes deal-demo-finger {
+    0%,
+    9%,
+    18%,
+    51%,
+    60%,
+    100% {
+        transform: scale(1);
+    }
+
+    13%,
+    55% {
+        transform: scale(0.84);
+    }
+}
+
+@keyframes deal-demo-step {
+    0%,
+    30%,
+    96%,
+    100% {
+        opacity: 1;
+    }
+
+    34%,
+    92% {
+        opacity: 0.4;
+    }
+}
+
+@keyframes deal-demo-step-second {
+    0%,
+    30%,
+    96%,
+    100% {
+        opacity: 0.4;
+    }
+
+    34%,
+    92% {
+        opacity: 1;
+    }
+}
+
+@media (max-width: 350px), (max-height: 720px) {
+    .deal-demo .steps {
+        gap: 4px;
+        font-size: 15px;
+        line-height: 24px;
+    }
+
+    .deal-demo .steps i {
+        width: 22px;
+        font-size: 14px;
+        line-height: 22px;
+    }
+}
+
+@media (max-width: 350px), (max-height: 600px) {
+    .deal-demo .steps {
+        gap: 2px;
+        font-size: 13px;
+        line-height: 22px;
+    }
+
+    .deal-demo .steps > div {
+        gap: 5px;
+    }
+
+    .deal-demo .steps i {
+        width: 18px;
+        font-size: 12px;
+        line-height: 18px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .deal-page .deal-ring button.demo,
+    .deal-demo .steps > div {
+        animation: none;
+    }
+
+    .deal-demo svg {
+        display: none;
+    }
+}
+
 /* QR code 頁：等大家入座的圓圈，頁面本來就會往下滑，不用跟著螢幕縮小 */
 .deal-ring.seats {
     max-width: none;

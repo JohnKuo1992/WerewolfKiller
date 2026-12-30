@@ -17,6 +17,10 @@ export default {
 		isMany: function() {
 			return this.playerNum > 12;
 		},
+		// 停著的時候，最下面剛好是一個號碼，或在兩個號碼正中間
+		isTurning: function() {
+			return !Number.isInteger(this.bottom * 2);
+		},
 	},
 	beforeUnmount: function() {
 		cancelAnimationFrame(this.frame);

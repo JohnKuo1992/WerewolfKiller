@@ -46,7 +46,7 @@
 						:key="i"
 						type="button"
 						:style="seatStyle(i)"
-						:class="{voted: votes[i - 1] !== null, up: isUpper(i)}"
+						:class="{voted: votes[i - 1] !== null, up: isUpper(i), demo: demo && i == demo.voter}"
 						:aria-label="seatLabel(i, [nameOf(i), voteText(i)])"
 						:aria-pressed="String(i === voter)"
 						@click="tap(i)"
@@ -55,6 +55,7 @@
 							i !== voter && votes[i - 1] === 0 ? $t("棄票") : nameOf(i)
 						}}</span>
 					</button>
+					<vote-demo v-if="demo" :size="size" :from="demo.from" :to="demo.to" :radius="radius"></vote-demo>
 				</div>
 				<turn-buttons v-if="isNote" @turn="turn"></turn-buttons>
 			</div>
@@ -111,16 +112,20 @@ import memoSheet from "@/components/deal/memoSheet.vue";
 import nameSheet from "@/components/deal/nameSheet.vue";
 import roundTabs from "@/components/deal/roundTabs.vue";
 import turnButtons from "@/components/deal/turnButtons.vue";
+import voteDemo from "@/components/deal/voteDemo.vue";
 import voteHistory from "@/components/deal/voteHistory.vue";
 import voteList from "@/components/deal/voteList.vue";
 import {COLORS, drawArrow, lastRound, nameFor, nextTry, parseRound, roundName, seatLabel, tally} from "@/assets/js/voting.js";
 import {getNoteBottom, getNoteNames, getRecords, saveNoteBottom, saveNoteNames, saveRecords} from "@/assets/js/room.js";
 
+// 示範的連線大概多高（圓圈高 356）
+const DEMO_Y = 108;
+
 // 被投的人，照號碼排
 const targetsOf = (votes) => _.sortBy(_.uniq(votes.filter((vote) => vote > 0)));
 
 export default {
-	components: {confirmDialog, topBar, memoSheet, nameSheet, roundTabs, turnButtons, voteHistory, voteList},
+	components: {confirmDialog, topBar, memoSheet, nameSheet, roundTabs, turnButtons, voteDemo, voteHistory, voteList},
 	mixins: [overlay, ring],
 	emits: ["fail"],
 	props: {
@@ -183,6 +188,21 @@ export default {
 		isFull: function() {
 			return !_.some(this.votes, _.isNull);
 		},
+		radius: function() {
+			return this.isMany ? 18 : 21;
+		},
+		// 示範用哪兩個號碼：上半圈左右對稱的一對，連線才不會穿過中間的字。{voter, from, to}
+		demo: function() {
+			if (!this.isEmpty || this.voter > 0 || this.isTurning) {
+				return null;
+			}
+			var seats = _.times(this.playerNum, (i) => ({voter: i + 1, from: this.place(i + 1)}));
+			var pairs = seats
+				.filter((seat) => seat.from.x < this.size.width / 2 - 40)
+				.map((seat) => ({...seat, to: _.get(_.find(seats, ({from}) => from.x > this.size.width / 2 && Math.abs(from.y - seat.from.y) < 1), "from")}))
+				.filter((pair) => pair.to);
+			return _.minBy(pairs, (pair) => Math.abs(pair.from.y - DEMO_Y)) || null;
+		},
 		// 號碼的前後兩段，號碼要用黃色
 		question: function() {
 			return t("{n} 號投給誰？", {n: "|"}).split("|");
@@ -191,7 +211,7 @@ export default {
 			return tally({votes: this.votes, closed: false});
 		},
 		lines: function() {
-			var radius = this.isMany ? 18 : 21;
+			var radius = this.radius;
 			var lines = [];
 			this.votes.forEach((target, i) => {
 				var from = i + 1;
